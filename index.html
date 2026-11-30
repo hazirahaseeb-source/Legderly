@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Ledgerly — Financial overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="auth-shell" id="auth-shell">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-brand"><span class="brand-mark">L</span><span>Ledgerly</span></div>
+      <p class="eyebrow" id="auth-eyebrow">WELCOME BACK</p>
+      <h1 id="auth-title">Sign in to your books</h1>
+      <p class="muted auth-description" id="auth-description">Use your account to keep your financial records private and available wherever you work.</p>
+      <form id="sign-in-form" class="auth-form">
+        <label>Email address<input id="sign-in-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <label>Password<input id="sign-in-password" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Your password"></label>
+        <button class="text-button auth-link" id="forgot-password" type="button">Forgot password?</button>
+        <button class="primary-button full" type="submit">Sign in</button>
+      </form>
+      <form id="sign-up-form" class="auth-form" hidden>
+        <label>Email address<input id="sign-up-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <label>Create a password<input id="sign-up-password" name="password" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters"></label>
+        <button class="primary-button full" type="submit">Create account</button>
+      </form>
+      <form id="forgot-password-form" class="auth-form" hidden>
+        <label>Account email<input id="reset-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <button class="primary-button full" type="submit">Send reset link</button>
+        <button class="text-button auth-link" data-auth-view="sign-in" type="button">Back to sign in</button>
+      </form>
+      <form id="recovery-form" class="auth-form" hidden>
+        <label>New password<input id="new-password" name="password" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters"></label>
+        <label>Confirm new password<input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="Repeat your new password"></label>
+        <button class="primary-button full" type="submit">Save new password</button>
+      </form>
+      <div class="auth-message" id="auth-message" role="status" aria-live="polite" hidden></div>
+      <div class="auth-switch" id="auth-switch">New here? <button class="text-button" data-auth-view="sign-up" type="button">Create an account</button></div>
+      <div class="auth-resend" id="auth-resend" hidden>Didn't receive your confirmation email? <button class="text-button" id="resend-confirmation" type="button">Resend confirmation</button></div>
+    </section>
+  </main>
+
+  <div class="app-shell" id="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <a class="brand" href="#overview"><span class="brand-mark">L</span><span>Ledgerly</span></a>
+        <p class="book-label">CURRENT BOOKS</p>
+        <div class="book-switcher"><span class="book-icon">◫</span><span><strong>Operating ledger</strong><small id="book-period">This month</small></span></div>
+        <nav class="sidebar-nav" aria-label="Primary navigation">
+          <button class="nav-item active" data-scroll="overview" type="button"><span>▦</span> Overview</button>
+          <button class="nav-item" data-scroll="ledger" type="button"><span>≡</span> Ledger</button>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="sidebar-divider"></div>
+        <label class="currency-control"><span>Reporting currency</span><select id="currency-select" aria-label="Reporting currency"><option value="UGX">UGX — Ugandan shilling</option><option value="USD">USD — US dollar</option><option value="GHS">GHS — Ghanaian cedi</option><option value="NGN">NGN — Nigerian naira</option><option value="KES">KES — Kenyan shilling</option><option value="GBP">GBP — British pound</option></select></label>
+        <button class="utility-button" id="theme-toggle" type="button"><span>◐</span><span id="theme-copy">Dark appearance</span></button>
+        <button class="utility-button" id="export-data" type="button"><span>↓</span>Download CSV</button>
+        <button class="utility-button" id="import-data" type="button"><span>↑</span>Restore CSV</button>
+        <input id="import-file" type="file" accept=".csv,text/csv" hidden>
+        <button class="utility-button sign-out-button" id="sign-out" type="button"><span>↪</span>Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+        <div class="crumbs"><span>Ledgerly</span><i>/</i><strong>Financial overview</strong></div>
+        <div class="topbar-user"><span class="sync-dot"></span><span id="account-email">Secure account</span></div>
+      </header>
+      <section class="content" id="overview">
+        <div class="page-heading">
+          <div><p class="eyebrow">FINANCIAL OVERVIEW</p><h1>Your money, in focus.</h1><p class="muted" id="period-description">A clear view of the money recorded this month.</p></div>
+          <div class="heading-actions"><button id="add-transaction" class="secondary-button" type="button"><span>＋</span>Add expense</button><button id="record-sale" class="primary-button" type="button"><span>＋</span>Post sales</button></div>
+        </div>
+        <section class="period-bar" aria-label="Period controls">
+          <div class="month-picker"><button id="prev-month" type="button" aria-label="Previous month">‹</button><div><span>REPORTING PERIOD</span><strong id="month-label">Month</strong></div><button id="next-month" type="button" aria-label="Next month">›</button></div>
+          <p id="record-count">0 entries recorded</p>
+        </section>
+
+        <section class="metrics" aria-label="Financial summary">
+          <article class="metric-card metric-primary"><div class="metric-header"><span>NET RESULT</span><span class="metric-symbol">◇</span></div><strong id="net-profit">$0.00</strong><p id="net-profit-note">Revenue less expenses</p></article>
+          <article class="metric-card"><div class="metric-header"><span>REVENUE</span><span class="metric-symbol revenue">↗</span></div><strong id="total-sales">$0.00</strong><p>Sales recorded in this period</p></article>
+          <article class="metric-card"><div class="metric-header"><span>EXPENSES</span><span class="metric-symbol expense">↘</span></div><strong id="total-expenses">$0.00</strong><p>Operating outflows in this period</p></article>
+          <article class="metric-card"><div class="metric-header"><span>OPERATING MARGIN</span><span class="metric-symbol">%</span></div><strong id="profit-margin">—</strong><p id="margin-note">Available when sales are recorded</p></article>
+        </section>
+        <section class="insight-strip"><span class="insight-icon">✦</span><p><strong id="insight-title">Keep the ledger current.</strong> <span id="insight-copy">Add costs as they happen and post sales when you close for the day.</span></p><button class="text-button" id="insight-action" type="button">Record an entry →</button></section>
+
+        <div class="dashboard-grid">
+          <section class="panel flow-panel">
+            <div class="panel-heading"><div><p class="panel-kicker">MOVEMENT</p><h2>Cash flow</h2><p class="muted">Sales and expenses across the reporting period</p></div><div class="legend"><span><i class="legend-sales"></i>Sales</span><span><i class="legend-expenses"></i>Expenses</span></div></div>
+            <div class="chart-wrap"><div class="y-axis" aria-hidden="true"><span id="axis-top">$0</span><span id="axis-mid">$0</span><span id="axis-low">$0</span><span id="axis-zero">$0</span></div><canvas id="cashflow-chart" height="280" aria-label="Sales and expenses cash flow chart" role="img"></canvas><div class="x-axis" id="chart-labels"></div></div>
+          </section>
+          <section class="panel daily-panel">
+            <div class="panel-heading"><div><p class="panel-kicker">TODAY</p><h2>Daily position</h2><p class="muted" id="today-date">Today's entries</p></div></div>
+            <div class="daily-result"><span>NET RESULT</span><strong id="summary-profit">$0.00</strong><p id="daily-status">No activity recorded today</p></div>
+            <dl class="daily-figures"><div><dt>Sales</dt><dd id="summary-sales">$0.00</dd></div><div><dt>Expenses</dt><dd id="summary-expenses">$0.00</dd></div></dl>
+            <button class="secondary-button full-width" id="record-sales" type="button">Post or update today’s sales</button>
+          </section>
+        </div>
+
+        <div class="dashboard-grid lower-grid">
+          <section class="panel category-panel"><div class="panel-heading"><div><p class="panel-kicker">SPEND MIX</p><h2>Expense categories</h2><p class="muted">Where this period’s recorded costs went</p></div></div><div class="category-list" id="category-list"></div></section>
+          <section class="panel performance-panel"><div class="panel-heading"><div><p class="panel-kicker">PERIOD SNAPSHOT</p><h2>Accounting view</h2></div></div><dl class="accounting-list"><div><dt>Gross sales</dt><dd id="snapshot-sales">$0.00</dd></div><div><dt>Less: operating expenses</dt><dd id="snapshot-expenses">$0.00</dd></div><div class="total-row"><dt>Net result</dt><dd id="snapshot-profit">$0.00</dd></div></dl><p class="panel-footnote">Based only on entries recorded in Ledgerly for this period.</p></section>
+        </div>
+
+        <section class="panel transactions-panel" id="ledger">
+          <div class="panel-heading transaction-heading"><div><p class="panel-kicker">BOOK OF RECORD</p><h2>Ledger activity</h2><p class="muted">Every sale and expense in the selected period</p></div><button class="secondary-button compact-action" id="ledger-add-entry" type="button">＋ New entry</button></div>
+          <div class="table-wrap"><table><thead><tr><th>ENTRY</th><th>DATE</th><th>CATEGORY</th><th class="amount-column">AMOUNT</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="transaction-list"></tbody></table><div class="empty-state" id="empty-state"><span>⌁</span><h3>No entries for this period</h3><p>Post sales or add an expense to begin building this month’s ledger.</p><button class="text-button" id="empty-add-entry" type="button">Create an entry →</button></div></div>
+        </section>
+        <section class="panel history-panel"><div class="panel-heading"><div><p class="panel-kicker">DAILY CLOSE</p><h2>Daily results</h2><p class="muted">A compact view of each day with activity</p></div></div><div id="daily-history-list" class="daily-history-list"></div></section>
+        <footer>Ledgerly <span>•</span> Private records, clear decisions.</footer>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" id="close-modal" type="button" aria-label="Close">×</button><p class="eyebrow">LEDGER ENTRY</p><h2 id="modal-title">Add expense</h2><form id="transaction-form"><label>Description<input name="description" required placeholder="e.g. Stock purchase"></label><div class="form-row"><label>Type<select name="type"><option value="expense">Expense</option><option value="sale">Sale</option></select></label><label>Amount<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label></div><div class="form-row"><label>Date<input name="date" type="date" required></label><label>Category<select name="category"><option>Sales</option><option>Supplies</option><option>Operations</option><option>Marketing</option><option>Payroll</option><option>Other</option></select></label></div><button class="primary-button full" id="save-entry" type="submit">Save expense</button></form></div></div>
+  <div class="modal-backdrop" id="close-day-backdrop" hidden><div class="modal close-day-modal" role="dialog" aria-modal="true" aria-labelledby="close-day-title"><button class="modal-close" id="close-day-modal" type="button" aria-label="Close">×</button><p class="eyebrow">DAILY CLOSE</p><h2 id="close-day-title">Post today’s sales</h2><p class="muted modal-intro">Enter your total sales for today. Ledgerly will pair it with expenses already recorded today.</p><label>Total sales for today<input id="closing-sales" type="number" min="0" step="0.01" placeholder="0.00"></label><div class="day-receipt"><div><span>Expenses already recorded</span><strong id="closing-expenses">$0.00</strong></div><div class="receipt-divider"></div><div class="final-profit"><span>Today’s net result</span><strong id="closing-profit">$0.00</strong></div></div><button class="primary-button full" id="save-closing-sales" type="button">Save today’s sales</button></div></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
