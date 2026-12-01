@@ -1,4 +1,4 @@
-# Ledgerly V8 — Financial Dashboard
+# Ledgerly V4 — Financial Dashboard
 
 Ledgerly is a compact, responsive financial workspace for recording sales and operating expenses. This V8 redesign keeps the original Supabase-backed workflow while replacing the generic dashboard with a focused accounting view.
 
