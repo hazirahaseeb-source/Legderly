@@ -1,10 +1,12 @@
-const PRODUCTION_REDIRECT_URL = "https://sparkly-kulfi-a30b87.netlify.app/";
+const PRODUCTION_REDIRECT_URL = "https://arzan-ledgers.netlify.app/";
 let storageKey = "ledgerly-transactions";
 let transactions = [];
 let currency = localStorage.getItem("ledgerly-currency") || "UGX";
 let editingId = null;
 let currentUser = null;
 let recoveryActive = false;
+let chartFrame = null;
+let toastTimer = null;
 
 function localDate() {
   const date = new Date();
@@ -94,6 +96,17 @@ function setAuthMessage(message, type) {
   authMessage.className = "auth-message " + (type || "");
 }
 
+function showToast(message, type) {
+  const toast = byId("toast");
+  toast.textContent = message;
+  toast.className = "toast" + (type ? " " + type : "");
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 5000);
+}
+
 function showAuthView(view) {
   Object.entries(authForms).forEach(([name, form]) => {
     form.hidden = name !== view;
@@ -148,11 +161,14 @@ async function handleRecovery(session) {
 
 async function syncFromSupabase() {
   if (!supabaseClient || !currentUser) return;
-  const result = await supabaseClient.from("transactions").select("*").order("date", { ascending: false });
+  const userId = currentUser.id;
+  const result = await supabaseClient.from("transactions").select("*").eq("user_id", userId).order("date", { ascending: false });
   if (result.error) {
     console.error("Could not load Supabase transactions:", result.error.message);
+    showToast("Couldn’t refresh your ledger. Showing the latest saved copy.", "error");
     return;
   }
+  if (!currentUser || currentUser.id !== userId) return;
   transactions = result.data || [];
   save();
   render();
@@ -163,6 +179,7 @@ async function upsertSupabase(entry) {
   const result = await supabaseClient.from("transactions").upsert(entry);
   if (result.error) {
     console.error("Could not save transaction to Supabase:", result.error.message);
+    showToast("Couldn’t save this entry. Check your connection and try again.", "error");
     return false;
   }
   return true;
@@ -173,6 +190,7 @@ async function deleteSupabase(id) {
   const result = await supabaseClient.from("transactions").delete().eq("id", id);
   if (result.error) {
     console.error("Could not delete transaction from Supabase:", result.error.message);
+    showToast("Couldn’t delete this entry. Please try again.", "error");
     return false;
   }
   return true;
@@ -266,6 +284,14 @@ function drawChart() {
     const label = document.createElement("span");
     label.textContent = day + " " + currentMonth.toLocaleDateString(undefined, { month: "short" });
     labelContainer.append(label);
+  });
+}
+
+function scheduleChart() {
+  if (chartFrame) cancelAnimationFrame(chartFrame);
+  chartFrame = requestAnimationFrame(() => {
+    chartFrame = null;
+    if (!appShell.hidden) drawChart();
   });
 }
 
@@ -463,9 +489,9 @@ function openClosingModal() {
 
 async function removeEntry(id) {
   if (!confirm("Delete this entry? This cannot be undone.")) return;
+  if (!await deleteSupabase(id)) return;
   transactions = transactions.filter((entry) => String(entry.id) !== String(id));
   save();
-  await deleteSupabase(id);
   render();
 }
 
@@ -521,11 +547,11 @@ byId("transaction-form").addEventListener("submit", async (event) => {
     category: data.get("category")
   };
   if (!entry.description || !Number.isFinite(entry.amount) || entry.amount <= 0 || !entry.date) return;
+  if (!await upsertSupabase(entry)) return;
   const index = transactions.findIndex((item) => String(item.id) === String(editingId));
   if (index >= 0) transactions[index] = entry;
   else transactions.push(entry);
   save();
-  await upsertSupabase(entry);
   event.target.reset();
   editingId = null;
   byId("modal-backdrop").hidden = true;
@@ -541,19 +567,21 @@ byId("save-closing-sales").addEventListener("click", async () => {
   const amount = Number(byId("closing-sales").value);
   if (!Number.isFinite(amount) || amount < 0) return;
   const existing = transactions.find((entry) => entry.date === today && entry.type === "sale" && entry.description === "Closing sales");
-  const entry = existing || {
+  const entry = {
+    ...(existing || {
     id: Date.now(),
     user_id: currentUser ? currentUser.id : undefined,
     description: "Closing sales",
     type: "sale",
-    amount: amount,
     date: today,
     category: "Sales"
+    }),
+    amount: amount
   };
-  entry.amount = amount;
+  if (!await upsertSupabase(entry)) return;
+  if (existing) Object.assign(existing, entry);
   if (!existing) transactions.push(entry);
   save();
-  await upsertSupabase(entry);
   byId("close-day-backdrop").hidden = true;
   render();
 });
@@ -649,7 +677,7 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
   });
 });
 window.addEventListener("resize", () => {
-  if (!appShell.hidden) drawChart();
+  if (!appShell.hidden) scheduleChart();
 });
 
 document.querySelectorAll("[data-auth-view]").forEach((button) => {
@@ -772,3 +800,4 @@ async function initialiseAuth() {
 }
 
 initialiseAuth();
+
