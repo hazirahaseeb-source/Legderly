@@ -25,6 +25,48 @@ const supabaseClient = supabaseReady
   ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)
   : null;
 
+
+const ICONS = {
+  "layout-dashboard": '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  "book-open": '<path d="M12 7v14"/><path d="M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13"/><path d="M3 18a2 2 0 0 0 2 2h3a4 4 0 0 1 4 2 4 4 0 0 1 4-2h3a2 2 0 0 0 2-2"/>',
+  "chart-no-axes-combined": '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/><path d="M15 9h4v4"/>',
+  "clipboard-list": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 9h6M9 13h6M9 17h3"/>',
+  "moon": '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',
+  "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+  "upload": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+  "log-out": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  "wallet": '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 8h18M16 14h.01"/><path d="M6 5V3h12v2"/>',
+  "trending-up": '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  "trending-down": '<path d="m3 7 6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
+  "percent": '<path d="m19 5-14 14"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  "sparkles": '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2L19 14Z"/>',
+  "receipt-text": '<path d="M4 2v20l3-2 3 2 2-2 3 2 3-2 2 2V2l-3 2-3-2-2 2-3-2-3 2-3-2Z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+  "menu": '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  "x": '<path d="m18 6-12 12M6 6l12 12"/>',
+  "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+  "chevron-right": '<path d="m9 18 6-6-6-6"/>'
+};
+function iconSvg(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = ICONS[name] || ICONS["receipt-text"];
+  return svg;
+}
+function hydrateIcons(root = document) {
+  root.querySelectorAll("[data-icon]").forEach((node) => {
+    const name = node.dataset.icon;
+    node.replaceChildren(iconSvg(name));
+  });
+}
+
 const byId = (id) => document.getElementById(id);
 const authShell = byId("auth-shell");
 const appShell = byId("app-shell");
@@ -319,7 +361,7 @@ function renderTable(list) {
     entryCell.className = "entry-cell";
     const icon = document.createElement("span");
     icon.className = "type-icon " + entry.type;
-    icon.textContent = entry.type === "sale" ? "↗" : "↘";
+    icon.append(iconSvg(entry.type === "sale" ? "trending-up" : "trending-down"));
     const description = document.createElement("span");
     description.textContent = entry.description;
     entryCell.append(icon, description);
@@ -385,6 +427,69 @@ function renderHistory(list) {
   });
 }
 
+
+function dateRangeTransactions() {
+  const start = byId("report-start").value;
+  const end = byId("report-end").value;
+  return transactions.filter((entry) => (!start || entry.date >= start) && (!end || entry.date <= end));
+}
+function renderReport() {
+  if (!byId("report-start")) return;
+  const list = dateRangeTransactions();
+  const result = totals(list);
+  const net = result.sales - result.expenses;
+  byId("report-revenue").textContent = money(result.sales);
+  byId("report-expenses").textContent = money(result.expenses);
+  byId("report-net").textContent = money(net);
+  byId("report-margin").textContent = result.sales ? (net / result.sales * 100).toFixed(1) + "%" : "—";
+  const categories = new Map();
+  const days = new Map();
+  list.forEach((entry) => {
+    if (entry.type === "expense") categories.set(entry.category || "Other", (categories.get(entry.category || "Other") || 0) + Number(entry.amount || 0));
+    if (!days.has(entry.date)) days.set(entry.date, []);
+    days.get(entry.date).push(entry);
+  });
+  const categoryBox = byId("report-categories");
+  categoryBox.replaceChildren();
+  if (!categories.size) categoryBox.textContent = "No expenses in this date range.";
+  [...categories.entries()].sort((a,b)=>b[1]-a[1]).forEach(([name,amount])=>{
+    const row=document.createElement("div"); row.className="report-line";
+    const label=document.createElement("span"); label.textContent=name;
+    const value=document.createElement("strong"); value.textContent=money(amount);
+    row.append(label,value); categoryBox.append(row);
+  });
+  const dayBox = byId("report-days");
+  dayBox.replaceChildren();
+  if (!days.size) dayBox.textContent = "No entries in this date range.";
+  [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([date,entries])=>{
+    const dayTotals=totals(entries); const row=document.createElement("div"); row.className="report-line";
+    const label=document.createElement("span"); label.textContent=formatDate(date);
+    const value=document.createElement("strong"); value.textContent=money(dayTotals.sales-dayTotals.expenses);
+    row.append(label,value); dayBox.append(row);
+  });
+}
+async function loadAuditTrail() {
+  const box=byId("audit-list");
+  if (!supabaseClient || !currentUser) { box.textContent="Sign in to view audit activity."; return; }
+  box.innerHTML='<p class="history-empty">Loading audit activity…</p>';
+  const result=await supabaseClient.from("transaction_audit").select("id,transaction_id,action,old_data,new_data,changed_at").order("changed_at",{ascending:false}).limit(100);
+  if (result.error) { box.textContent="Could not load the audit trail. Please refresh."; console.error("Audit trail:",result.error.message); return; }
+  box.replaceChildren();
+  if (!result.data.length) { box.textContent="No changes recorded yet. New activity will appear here."; return; }
+  result.data.forEach((item)=>{
+    const row=document.createElement("article"); row.className="audit-row";
+    const mark=document.createElement("span"); mark.className="audit-mark "+item.action.toLowerCase(); mark.append(iconSvg(item.action==="DELETE"?"x":item.action==="INSERT"?"plus":"receipt-text"));
+    const details=document.createElement("div"); details.className="audit-copy";
+    const title=document.createElement("strong");
+    const snapshot=item.new_data||item.old_data||{};
+    title.textContent=(item.action==="INSERT"?"Created":item.action==="UPDATE"?"Updated":"Deleted")+" · "+(snapshot.description||"Ledger entry");
+    const sub=document.createElement("p"); sub.textContent=(snapshot.type||"entry")+" · "+(snapshot.category||"Uncategorised")+" · "+(snapshot.amount!==undefined?money(snapshot.amount):"");
+    const time=document.createElement("time"); time.dateTime=item.changed_at; time.textContent=new Date(item.changed_at).toLocaleString();
+    details.append(title,sub); row.append(mark,details,time); box.append(row);
+  });
+  hydrateIcons(box);
+}
+
 function render() {
   const key = currentMonthKey();
   const list = transactions.filter((entry) => monthKey(entry.date) === key)
@@ -399,6 +504,7 @@ function render() {
 
   byId("month-label").textContent = monthName(currentMonth);
   byId("book-period").textContent = monthName(currentMonth);
+  if (byId("report-start") && !byId("report-start").dataset.custom) { byId("report-start").value = key + "-01"; byId("report-end").value = key === today.slice(0,7) ? today : new Date(currentMonth.getFullYear(), currentMonth.getMonth()+1, 0).toISOString().slice(0,10); }
   byId("period-description").textContent = "A clear view of the money recorded in " + monthName(currentMonth) + ".";
   byId("record-count").textContent = list.length + " " + (list.length === 1 ? "entry" : "entries") + " recorded";
   byId("total-sales").textContent = money(period.sales);
@@ -430,7 +536,9 @@ function render() {
   renderCategories(list, period.expenses);
   renderTable(list);
   renderHistory(list);
+  renderReport();
   drawChart();
+  hydrateIcons();
 }
 
 function openEntryModal(type, id) {
@@ -558,6 +666,18 @@ byId("save-closing-sales").addEventListener("click", async () => {
   render();
 });
 
+byId("report-start").value = currentMonthKey() + "-01";
+byId("report-end").value = today;
+byId("run-report").addEventListener("click", renderReport);
+byId("report-start").addEventListener("change", () => { byId("report-start").dataset.custom = "true"; renderReport(); });
+byId("report-end").addEventListener("change", () => { byId("report-start").dataset.custom = "true"; renderReport(); });
+byId("export-report").addEventListener("click", () => {
+  const list = dateRangeTransactions();
+  const rows = [["Date","Description","Type","Category","Amount"], ...list.map(e=>[e.date,e.description,e.type,e.category,e.amount])];
+  const csv = rows.map(row=>row.map(value=>'"' + String(value ?? "").replaceAll('"','""') + '"' ).join(",")).join("\\n");
+  const link=document.createElement("a"); link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); link.download="ledgerly-report-"+(byId("report-start").value||"start")+"-to-"+(byId("report-end").value||"end")+".csv"; link.click(); URL.revokeObjectURL(link.href);
+});
+byId("refresh-audit").addEventListener("click", loadAuditTrail);
 byId("prev-month").addEventListener("click", () => {
   currentMonth.setMonth(currentMonth.getMonth() - 1);
   render();
@@ -658,6 +778,8 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
     target.scrollIntoView({ behavior: "smooth", block: "start" });
     document.querySelectorAll("[data-scroll]").forEach((item) => item.classList.toggle("active", item === button));
     setSidebarOpen(false);
+    if (button.dataset.scroll === "audit") loadAuditTrail();
+    if (button.dataset.scroll === "reports") renderReport();
   });
 });
 window.addEventListener("resize", () => {
