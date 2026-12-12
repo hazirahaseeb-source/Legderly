@@ -138,6 +138,10 @@ function setAuthMessage(message, type) {
 }
 
 function showAuthView(view) {
+  // Fail closed: the private app must never remain visible on an auth screen.
+  appShell.hidden = true;
+  authShell.hidden = false;
+  transactions = [];
   Object.entries(authForms).forEach(([name, form]) => {
     form.hidden = name !== view;
   });
@@ -155,6 +159,10 @@ function showAuthView(view) {
 }
 
 function showDashboard(user) {
+  if (!user || !user.id) {
+    showAuthView("sign-in");
+    return;
+  }
   recoveryActive = false;
   currentUser = user;
   storageKey = "ledgerly-transactions-" + user.id;
@@ -888,6 +896,9 @@ byId("sign-out").addEventListener("click", async () => {
 });
 
 async function initialiseAuth() {
+  // Keep the private application hidden until Supabase confirms a session.
+  authShell.hidden = false;
+  appShell.hidden = true;
   if (!supabaseClient) {
     showAuthView("sign-in");
     setAuthMessage("Ledgerly is missing its Supabase configuration.", "error");
