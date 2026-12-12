@@ -634,18 +634,30 @@ byId("theme-toggle").addEventListener("click", () => {
 });
 setTheme(localStorage.getItem("ledgerly-theme") || "light");
 
-byId("menu-toggle").addEventListener("click", () => {
+function setSidebarOpen(open) {
   const sidebar = byId("sidebar");
-  const open = sidebar.classList.toggle("open");
+  const backdrop = byId("sidebar-backdrop");
+  sidebar.classList.toggle("open", open);
+  backdrop.hidden = !open;
   byId("menu-toggle").setAttribute("aria-expanded", String(open));
+  byId("menu-toggle").setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+  document.body.classList.toggle("sidebar-open", open);
+}
+
+byId("menu-toggle").addEventListener("click", () => {
+  setSidebarOpen(!byId("sidebar").classList.contains("open"));
+});
+byId("sidebar-close").addEventListener("click", () => setSidebarOpen(false));
+byId("sidebar-backdrop").addEventListener("click", () => setSidebarOpen(false));
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && byId("sidebar").classList.contains("open")) setSidebarOpen(false);
 });
 document.querySelectorAll("[data-scroll]").forEach((button) => {
   button.addEventListener("click", () => {
     const target = byId(button.dataset.scroll);
     target.scrollIntoView({ behavior: "smooth", block: "start" });
     document.querySelectorAll("[data-scroll]").forEach((item) => item.classList.toggle("active", item === button));
-    byId("sidebar").classList.remove("open");
-    byId("menu-toggle").setAttribute("aria-expanded", "false");
+    setSidebarOpen(false);
   });
 });
 window.addEventListener("resize", () => {
