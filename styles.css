@@ -277,3 +277,9 @@ body{background:var(--bg);color:var(--ink)}
   body.printing-report{background:#fff!important}
   body.printing-report #reports{background:#fff!important;color:#17243b!important}
 }
+
+/* Authentication is a hard visibility boundary, including mobile Safari. */
+#auth-shell[hidden],
+#app-shell[hidden] {
+  display: none !important;
+}
