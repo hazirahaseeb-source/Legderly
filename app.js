@@ -675,6 +675,8 @@ byId("report-end").value = today;
 byId("run-report").addEventListener("click", renderReport);
 byId("report-start").addEventListener("change", () => { byId("report-start").dataset.custom = "true"; renderReport(); });
 byId("report-end").addEventListener("change", () => { byId("report-start").dataset.custom = "true"; renderReport(); });
+byId("print-report").addEventListener("click", () => { document.body.classList.add("printing-report"); window.print(); });
+window.addEventListener("afterprint", () => document.body.classList.remove("printing-report"));
 byId("export-report").addEventListener("click", () => {
   const list = dateRangeTransactions();
   const rows = [["Date","Description","Type","Category","Amount"], ...list.map(e=>[e.date,e.description,e.type,e.category,e.amount])];
