@@ -43,6 +43,7 @@ const ICONS = {
   "receipt-text": '<path d="M4 2v20l3-2 3 2 2-2 3 2 3-2 2 2V2l-3 2-3-2-2 2-3-2-3 2-3-2Z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   "menu": '<path d="M4 6h16M4 12h16M4 18h16"/>',
   "x": '<path d="m18 6-12 12M6 6l12 12"/>',
+  "plus": '<path d="M12 5v14M5 12h14"/>',
   "chevron-left": '<path d="m15 18-6-6 6-6"/>',
   "chevron-right": '<path d="m9 18 6-6-6-6"/>'
 };
@@ -483,7 +484,10 @@ async function loadAuditTrail() {
     const title=document.createElement("strong");
     const snapshot=item.new_data||item.old_data||{};
     title.textContent=(item.action==="INSERT"?"Created":item.action==="UPDATE"?"Updated":"Deleted")+" · "+(snapshot.description||"Ledger entry");
-    const sub=document.createElement("p"); sub.textContent=(snapshot.type||"entry")+" · "+(snapshot.category||"Uncategorised")+" · "+(snapshot.amount!==undefined?money(snapshot.amount):"");
+    const sub=document.createElement("p"); const previous=item.old_data||{};
+    const changeNote=item.action==="UPDATE" && previous.amount!==undefined && snapshot.amount!==undefined && Number(previous.amount)!==Number(snapshot.amount)
+      ? " · "+money(previous.amount)+" → "+money(snapshot.amount) : "";
+    sub.textContent=(snapshot.type||"entry")+" · "+(snapshot.category||"Uncategorised")+" · "+(snapshot.amount!==undefined?money(snapshot.amount):"")+changeNote;
     const time=document.createElement("time"); time.dateTime=item.changed_at; time.textContent=new Date(item.changed_at).toLocaleString();
     details.append(title,sub); row.append(mark,details,time); box.append(row);
   });
@@ -674,7 +678,7 @@ byId("report-end").addEventListener("change", () => { byId("report-start").datas
 byId("export-report").addEventListener("click", () => {
   const list = dateRangeTransactions();
   const rows = [["Date","Description","Type","Category","Amount"], ...list.map(e=>[e.date,e.description,e.type,e.category,e.amount])];
-  const csv = rows.map(row=>row.map(value=>'"' + String(value ?? "").replaceAll('"','""') + '"' ).join(",")).join("\\n");
+  const csv = rows.map(row=>row.map(value=>'"' + String(value ?? "").replaceAll('"','""') + '"' ).join(",")).join("\n");
   const link=document.createElement("a"); link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); link.download="ledgerly-report-"+(byId("report-start").value||"start")+"-to-"+(byId("report-end").value||"end")+".csv"; link.click(); URL.revokeObjectURL(link.href);
 });
 byId("refresh-audit").addEventListener("click", loadAuditTrail);
