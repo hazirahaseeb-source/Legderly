@@ -924,3 +924,32 @@ async function initialiseAuth() {
 }
 
 initialiseAuth();
+
+
+// Progressive Web App installation and lightweight shell caching.
+let deferredInstallPrompt = null;
+const installButton = byId("install-app");
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installButton) installButton.hidden = false;
+});
+if (installButton) {
+  installButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+  });
+}
+window.addEventListener("appinstalled", () => {
+  if (installButton) installButton.hidden = true;
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+      console.warn("Ledgerly service worker registration failed:", error);
+    });
+  });
+}
