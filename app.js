@@ -177,7 +177,6 @@ function showDashboard(user) {
   byId("account-email").textContent = user.email || "Secure account";
   render();
   syncFromSupabase();
-  initialiseReminders();
 }
 
 function readableAuthError(error, fallback) {
@@ -209,6 +208,7 @@ async function syncFromSupabase() {
   transactions = result.data || [];
   save();
   render();
+  initialiseReminders();
 }
 
 async function upsertSupabase(entry) {
