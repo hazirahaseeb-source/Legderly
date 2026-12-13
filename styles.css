@@ -424,8 +424,12 @@ footer{padding:12px 0}
 @media(max-width:760px){.topbar-actions{gap:9px}.install-app-button{padding:8px 9px;font-size:9px}.topbar-user{max-width:42%}}
 
 /* Reminders and payment tracking */
-.notification-bell{position:relative;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 11px;font-weight:800}
-#notification-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;border-radius:99px;background:var(--blue);color:#fff;font-size:10px}
+.notification-bell{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:58px;height:42px;padding:0 10px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink-soft);box-shadow:0 1px 2px rgba(23,32,51,.03);transition:border-color .18s ease,background .18s ease}
+.notification-bell:hover{border-color:var(--green);background:var(--green-soft);color:var(--green)}
+.notification-bell:focus-visible{outline:3px solid rgba(19,129,105,.2);outline-offset:2px}
+.notification-bell-icon{display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft)}
+.notification-bell-icon svg{width:19px;height:19px;stroke-width:1.8}
+#notification-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;margin:0;border-radius:50%;background:var(--green);color:#fff;font-size:11px;font-weight:800;line-height:1}
 .reminders-panel{margin-top:18px;scroll-margin-top:80px}
 .reminder-time-label{font-size:11px;font-weight:800;color:var(--blue);background:var(--blue-soft);padding:8px 10px;border-radius:9px;white-space:nowrap}
 .reminder-settings{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px;background:var(--subtle);border-radius:12px;margin:16px 0}
