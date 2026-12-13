@@ -415,3 +415,10 @@ footer{padding:12px 0}
   .report-actions{gap:5px}
   .report-actions button{padding:8px;font-size:9px}
 }
+
+.topbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;min-width:0}
+.install-app-button{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink);font-size:10px;font-weight:800}
+.install-app-button:hover{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.install-app-button[hidden]{display:none!important}
+.install-app-button svg{width:15px;height:15px}
+@media(max-width:760px){.topbar-actions{gap:9px}.install-app-button{padding:8px 9px;font-size:9px}.topbar-user{max-width:42%}}
