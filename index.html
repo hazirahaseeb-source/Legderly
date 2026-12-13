@@ -61,6 +61,7 @@
           <button class="nav-item" data-scroll="ledger" type="button"><span class="nav-icon" data-icon="book-open"></span> Ledger</button>
           <button class="nav-item" data-scroll="reports" type="button"><span class="nav-icon" data-icon="chart-no-axes-combined"></span> Reports</button>
           <button class="nav-item" data-scroll="audit" type="button"><span class="nav-icon" data-icon="clipboard-list"></span> Audit trail</button>
+          <button class="nav-item" data-scroll="reminders" type="button"><span class="nav-icon" data-icon="bell"></span> Reminders</button>
         </nav>
       </div>
       <div class="sidebar-bottom">
@@ -79,7 +80,7 @@
       <header class="topbar">
         <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
         <div class="crumbs"><span>Ledgerly</span><i>/</i><strong>Financial overview</strong></div>
-        <div class="topbar-actions"><button class="install-app-button" id="install-app" type="button" hidden><span data-icon="download"></span> Install app</button><div class="topbar-user"><span class="sync-dot"></span><span id="account-email">Secure account</span></div></div>
+        <div class="topbar-actions"><button class="notification-bell" id="notification-bell" type="button" aria-label="Open reminders">♧ <span id="notification-count">0</span></button><button class="install-app-button" id="install-app" type="button" hidden><span data-icon="download"></span> Install app</button><div class="topbar-user"><span class="sync-dot"></span><span id="account-email">Secure account</span></div></div>
       </header>
       <section class="content" id="overview">
         <div class="page-heading">
@@ -134,6 +135,31 @@
         <section class="panel audit-panel" id="audit">
           <div class="panel-heading"><div><p class="panel-kicker">RECORD HISTORY</p><h2>Audit trail</h2><p class="muted">A timestamped history of entries created, edited or deleted.</p></div><button class="secondary-button compact-action" id="refresh-audit" type="button">Refresh</button></div>
           <div id="audit-list" class="audit-list"><p class="history-empty">Audit activity will appear here.</p></div>
+        </section>
+
+        <section class="panel reminders-panel" id="reminders">
+          <div class="panel-heading"><div><p class="panel-kicker">STAY ON TRACK</p><h2>Reminders & notifications</h2><p class="muted">Private in-app reminders for your daily close and payments.</p></div><span class="reminder-time-label">Daily · 7:00 PM</span></div>
+          <div class="reminder-settings">
+            <label class="reminder-setting"><input id="daily-reminders-enabled" type="checkbox" checked><span><strong>Daily business reminders</strong><small>Record sales, expenses and complete your daily close.</small></span></label>
+            <label class="reminder-setting"><input id="payment-reminders-enabled" type="checkbox" checked><span><strong>Payment reminders</strong><small>Get due and overdue notices for unpaid balances.</small></span></label>
+            <label class="reminder-time-setting">Daily reminder time <input id="daily-reminder-time" type="time" value="19:00"></label>
+            <button class="secondary-button compact-action" id="save-reminder-settings" type="button">Save preferences</button>
+          </div>
+          <div class="reminder-columns">
+            <div><div class="panel-subheading"><h3>Payment tracker</h3><p class="muted">Add what customers owe you or what you owe suppliers.</p></div>
+              <form id="obligation-form" class="obligation-form">
+                <label>Type<select name="direction"><option value="receivable">Customer owes me</option><option value="payable">I owe supplier</option></select></label>
+                <label>Customer / supplier<input name="contact_name" required maxlength="120" placeholder="Name"></label>
+                <label>Description<input name="description" required maxlength="160" placeholder="e.g. Stock invoice"></label>
+                <div class="form-row"><label>Amount<input name="amount_total" type="number" min="0.01" step="0.01" required></label><label>Due date<input name="due_date" type="date" required></label></div>
+                <button class="primary-button full" type="submit">Add payment to track</button>
+              </form>
+              <div id="obligation-list" class="obligation-list"><p class="history-empty">No payment obligations yet.</p></div>
+            </div>
+            <div><div class="panel-subheading"><h3>Notification centre</h3><p class="muted">Daily prompts and payment updates appear here.</p></div>
+              <div class="notification-list" id="notification-list"><p class="history-empty">Your reminders will appear here.</p></div>
+            </div>
+          </div>
         </section>
         <footer>Ledgerly <span>•</span> Private records, clear decisions.</footer>
       </section>
