@@ -995,7 +995,8 @@ async function generateDueReminders(){
  }
 }
 function renderReminderCentre(){
- const unread=reminderNotifications.filter(x=>!x.read_at&&!x.completed_at).length;
+ const visibleNotifications=reminderNotifications.filter(x=>!x.snoozed_until||new Date(x.snoozed_until)<=new Date());
+ const unread=visibleNotifications.filter(x=>!x.read_at&&!x.completed_at).length;
  byId("notification-count").textContent=String(unread);
  byId("notification-bell").setAttribute("aria-label",unread+" unread reminders");
  byId("obligation-list").innerHTML=paymentObligations.length?paymentObligations.map(o=>{
@@ -1003,7 +1004,7 @@ function renderReminderCentre(){
   const status=o.status==="paid"?"Paid":o.status==="cancelled"?"Cancelled":late?"Overdue":o.status==="partial"?"Part-paid":"Open";
   return '<article class="obligation-card"><div class="obligation-card-top"><strong>'+safeReminderText(o.contact_name)+' · '+(o.direction==="receivable"?"To receive":"To pay")+'</strong><span class="status-pill '+(o.status==="paid"?"paid":late?"overdue":"")+'">'+status+'</span></div><p>'+safeReminderText(o.description)+'</p><div class="obligation-meta">Outstanding: <strong>'+money(due)+'</strong> · Due '+safeReminderText(o.due_date)+'</div>'+(["paid","cancelled"].includes(o.status)?"":'<div class="obligation-actions"><button data-payment="'+o.id+'">Record payment</button><button data-obligation-delete="'+o.id+'">Cancel</button></div>')+'</article>';
  }).join(""):'<p class="history-empty">No payment obligations yet. Add one above to start tracking balances.</p>';
- byId("notification-list").innerHTML=reminderNotifications.length?reminderNotifications.map(n=>'<article class="notification-card '+(!n.read_at&&!n.completed_at?"unread":"")+'"><div class="notification-card-top"><strong>'+safeReminderText(n.title)+'</strong><span class="obligation-meta">'+safeReminderText(n.scheduled_for)+'</span></div><p>'+safeReminderText(n.body)+'</p><div class="notification-actions">'+(!n.read_at?'<button data-notification-read="'+n.id+'">Mark read</button>':'')+(!n.completed_at?'<button data-notification-complete="'+n.id+'">Complete</button>':'')+'<button data-notification-snooze="'+n.id+'">Snooze 1 day</button></div></article>').join(""):'<p class="history-empty">No reminders yet. Daily prompts appear after your chosen time.</p>';
+ byId("notification-list").innerHTML=visibleNotifications.length?visibleNotifications.map(n=>'<article class="notification-card '+(!n.read_at&&!n.completed_at?"unread":"")+'"><div class="notification-card-top"><strong>'+safeReminderText(n.title)+'</strong><span class="obligation-meta">'+safeReminderText(n.scheduled_for)+'</span></div><p>'+safeReminderText(n.body)+'</p><div class="notification-actions">'+(!n.read_at?'<button data-notification-read="'+n.id+'">Mark read</button>':'')+(!n.completed_at?'<button data-notification-complete="'+n.id+'">Complete</button>':'')+'<button data-notification-snooze="'+n.id+'">Snooze 1 day</button></div></article>').join(""):'<p class="history-empty">No reminders yet. Daily prompts appear after your chosen time.</p>';
 }
 byId("save-reminder-settings").addEventListener("click",async()=>{
  reminderPrefs.daily_enabled=byId("daily-reminders-enabled").checked;reminderPrefs.payment_enabled=byId("payment-reminders-enabled").checked;reminderPrefs.daily_time=byId("daily-reminder-time").value||"19:00";
