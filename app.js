@@ -45,7 +45,8 @@ const ICONS = {
   "x": '<path d="m18 6-12 12M6 6l12 12"/>',
   "plus": '<path d="M12 5v14M5 12h14"/>',
   "chevron-left": '<path d="m15 18-6-6 6-6"/>',
-  "chevron-right": '<path d="m9 18 6-6-6-6"/>'
+  "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+  "arrow-right": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'
 };
 function iconSvg(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
