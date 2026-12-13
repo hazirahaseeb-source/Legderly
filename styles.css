@@ -422,3 +422,32 @@ footer{padding:12px 0}
 .install-app-button[hidden]{display:none!important}
 .install-app-button svg{width:15px;height:15px}
 @media(max-width:760px){.topbar-actions{gap:9px}.install-app-button{padding:8px 9px;font-size:9px}.topbar-user{max-width:42%}}
+
+/* Reminders and payment tracking */
+.notification-bell{position:relative;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 11px;font-weight:800}
+#notification-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;border-radius:99px;background:var(--blue);color:#fff;font-size:10px}
+.reminders-panel{margin-top:18px;scroll-margin-top:80px}
+.reminder-time-label{font-size:11px;font-weight:800;color:var(--blue);background:var(--blue-soft);padding:8px 10px;border-radius:9px;white-space:nowrap}
+.reminder-settings{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px;background:var(--subtle);border-radius:12px;margin:16px 0}
+.reminder-setting{display:flex;align-items:flex-start;gap:9px;flex:1;min-width:190px}
+.reminder-setting input{margin-top:4px;accent-color:var(--blue)}
+.reminder-setting span,.reminder-setting small{display:block}
+.reminder-setting strong{font-size:12px}.reminder-setting small{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5}
+.reminder-time-setting{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700}
+.reminder-time-setting input,.obligation-form input,.obligation-form select{min-width:0;padding:10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink)}
+.reminder-columns{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel-subheading{margin-bottom:12px}.panel-subheading h3{font-size:15px;margin:0 0 4px}.panel-subheading p{font-size:11px;margin:0}
+.obligation-form{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:11px}
+.obligation-form label{display:grid;gap:5px;font-size:10px;font-weight:800;color:var(--muted)}
+.obligation-form .form-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.obligation-list,.notification-list{display:grid;gap:9px;margin-top:12px}
+.obligation-card,.notification-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface)}
+.obligation-card-top,.notification-card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.obligation-card strong,.notification-card strong{font-size:12px}.obligation-card p,.notification-card p{font-size:10px;color:var(--muted);margin:5px 0;line-height:1.5}
+.obligation-meta{font-size:10px;color:var(--muted)}
+.obligation-actions,.notification-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.obligation-actions button,.notification-actions button{border:1px solid var(--line-strong);background:var(--subtle);color:var(--ink);border-radius:7px;padding:6px 8px;font-size:10px;font-weight:700}
+.status-pill{font-size:9px;font-weight:800;padding:4px 7px;border-radius:99px;background:var(--subtle);white-space:nowrap}
+.status-pill.overdue{background:#fde9e6;color:#a83c2d}.status-pill.paid{background:#e4f4eb;color:#16734f}
+.notification-card.unread{border-color:var(--blue);background:var(--blue-soft)}
+@media(max-width:760px){.reminder-columns{grid-template-columns:1fr}.reminder-settings{align-items:flex-start}.reminder-time-setting{width:100%;justify-content:space-between}.notification-bell{padding:7px 8px}.topbar-actions{gap:7px}}
