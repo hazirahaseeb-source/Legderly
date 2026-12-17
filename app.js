@@ -815,17 +815,51 @@ byId("sidebar-backdrop").addEventListener("click", () => setSidebarOpen(false));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && byId("sidebar").classList.contains("open")) setSidebarOpen(false);
 });
+function activateMobileView(view) {
+  const validViews = ["home", "records", "reports", "more"];
+  if (!validViews.includes(view)) return;
+  document.querySelectorAll("[data-mobile-view]").forEach((section) => {
+    const active = section.dataset.mobileView === view;
+    section.classList.toggle("is-active", active);
+    section.hidden = !active;
+  });
+  document.querySelectorAll("[data-mobile-nav]").forEach((button) => {
+    const active = button.dataset.mobileNav === view;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  const titles = {home:"Financial overview",records:"Records",reports:"Reports",more:"More"};
+  const crumb = document.querySelector(".crumbs strong");
+  if (crumb) crumb.textContent = titles[view];
+  window.scrollTo({top:0,behavior:"auto"});
+  if (view === "reports") renderReport();
+  if (view === "more" && currentUser) loadAuditTrail();
+}
+document.querySelectorAll("[data-mobile-nav]").forEach((button) => {
+  button.addEventListener("click", () => activateMobileView(button.dataset.mobileNav));
+});
 document.querySelectorAll("[data-scroll]").forEach((button) => {
   button.addEventListener("click", () => {
-    const target = byId(button.dataset.scroll);
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
-    document.querySelectorAll("[data-scroll]").forEach((item) => item.classList.toggle("active", item === button));
-    setSidebarOpen(false);
-    if (button.dataset.scroll === "audit") loadAuditTrail();
-    if (button.dataset.scroll === "reports") renderReport();
+    const destination = button.dataset.scroll;
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      const view = destination === "overview" ? "home" : destination === "ledger" ? "records" : destination === "reports" || destination === "audit" ? "reports" : "more";
+      activateMobileView(view);
+      setSidebarOpen(false);
+    } else {
+      const target = byId(destination);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.querySelectorAll("[data-scroll]").forEach((item) => item.classList.toggle("active", item === button));
+      setSidebarOpen(false);
+      if (destination === "audit") loadAuditTrail();
+      if (destination === "reports") renderReport();
+    }
   });
 });
 window.addEventListener("resize", () => {
+  if (!window.matchMedia("(max-width: 760px)").matches) {
+    document.querySelectorAll("[data-mobile-view]").forEach((section) => { section.hidden = false; });
+  }
   if (!appShell.hidden) drawChart();
 });
 
@@ -1111,4 +1145,7 @@ byId("notification-list").addEventListener("click",async e=>{
 let notificationSwipeStartX=0;
 byId("notification-list").addEventListener("touchstart",e=>{const card=e.target.closest("[data-notification-card]");if(card)notificationSwipeStartX=e.changedTouches[0].clientX;},{passive:true});
 byId("notification-list").addEventListener("touchend",async e=>{const card=e.target.closest("[data-notification-card]");if(!card)return;const delta=e.changedTouches[0].clientX-notificationSwipeStartX;if(Math.abs(delta)>85)await dismissLedgerlyNotification(card.dataset.notificationCard);},{passive:true});
-byId("notification-bell").addEventListener("click",()=>byId("reminders").scrollIntoView({behavior:"smooth",block:"start"}));
+byId("notification-bell").addEventListener("click",()=>{
+ if(window.matchMedia("(max-width: 760px)").matches) activateMobileView("more");
+ else byId("reminders").scrollIntoView({behavior:"smooth",block:"start"});
+});
