@@ -846,7 +846,7 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
   button.addEventListener("click", () => {
     const destination = button.dataset.scroll;
     if (window.matchMedia("(max-width: 760px)").matches) {
-      const view = destination === "overview" ? "home" : destination === "ledger" ? "records" : destination === "reports" || destination === "audit" ? "reports" : "more";
+      const view = destination === "overview" ? "home" : destination === "ledger" ? "records" : destination === "reports" ? "reports" : "more";
       activateMobileView(view);
       setSidebarOpen(false);
     } else {
