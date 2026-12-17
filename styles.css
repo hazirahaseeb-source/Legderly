@@ -617,3 +617,97 @@ footer{padding:12px 0}
     scroll-behavior: auto !important;
   }
 }
+
+/* Desktop dashboard composition and contrast tuning */
+@media (min-width: 980px) and (max-width: 1120px) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1.42fr) minmax(260px, .88fr);
+    align-items: stretch;
+  }
+  .lower-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(250px, .85fr);
+    align-items: stretch;
+  }
+  .daily-panel { min-height: 0; }
+  .content { padding-inline: 30px; }
+}
+
+@media (min-width: 761px) {
+  .content { padding-inline: clamp(30px, 3.1vw, 52px); }
+  .page-heading { padding-bottom: 3px; }
+  .page-heading > div:first-child { max-width: 620px; }
+  .period-bar { min-height: 62px; }
+  .metrics { align-items: stretch; }
+  .metric-card { display: flex; flex-direction: column; }
+  .metric-card > strong { margin-top: auto; padding-top: 25px; }
+  .metric-card > p { min-height: 1.4em; }
+  .dashboard-grid { align-items: stretch; }
+  .flow-panel, .daily-panel, .category-panel, .performance-panel { min-width: 0; }
+  .flow-panel { overflow: hidden; }
+  .panel-heading .muted { max-width: 42ch; }
+  .transactions-panel .table-wrap { overflow-x: auto; }
+  .transactions-panel table { min-width: 620px; }
+  .history-panel, .reports-panel, .audit-panel, .reminders-panel { scroll-margin-top: 92px; }
+  .report-metrics article { border: 1px solid rgba(255,255,255,.72); border-radius: 11px; }
+  .report-details > div { min-width: 0; }
+}
+
+@media (min-width: 761px) and (max-width: 979px) {
+  .dashboard-grid, .lower-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .daily-panel { min-height: 0; }
+}
+
+@media (min-width: 761px) {
+  .dark-mode {
+    --glass-fill: rgba(24,36,48,.78);
+    --glass-fill-strong: rgba(24,36,48,.9);
+    --glass-line: rgba(191,218,207,.12);
+    --glass-shadow: 0 16px 42px rgba(0,0,0,.2), 0 2px 8px rgba(0,0,0,.12);
+  }
+  .dark-mode body {
+    background:
+      radial-gradient(ellipse at 78% 8%, rgba(35,139,108,.16), transparent 34rem),
+      radial-gradient(ellipse at 36% 48%, rgba(55,91,83,.15), transparent 38rem),
+      linear-gradient(135deg, #111b27 0%, #172331 52%, #14251f 100%);
+  }
+  .dark-mode .topbar {
+    background: rgba(20,31,43,.76);
+    border-bottom-color: rgba(191,218,207,.1);
+  }
+  .dark-mode .period-bar,
+  .dark-mode .metric-card:not(.metric-primary),
+  .dark-mode .insight-strip,
+  .dark-mode .panel {
+    background: var(--glass-fill);
+    border-color: var(--glass-line);
+  }
+  .dark-mode .metric-card:not(.metric-primary):hover,
+  .dark-mode .panel:hover {
+    border-color: rgba(111,211,174,.24);
+    box-shadow: 0 20px 48px rgba(0,0,0,.24);
+  }
+  .dark-mode .report-metrics article,
+  .dark-mode .reminder-settings {
+    background: rgba(35,52,62,.76);
+    border-color: rgba(191,218,207,.12);
+  }
+  .dark-mode .obligation-card,
+  .dark-mode .notification-card {
+    background: rgba(27,42,53,.78);
+    border-color: rgba(191,218,207,.13);
+  }
+  .dark-mode .notification-card.unread {
+    background: rgba(29,75,62,.72);
+    border-color: rgba(89,199,157,.35);
+  }
+  .dark-mode tbody tr:hover { background: rgba(57,111,91,.2); }
+  .dark-mode .modal {
+    background: rgba(25,39,51,.94);
+    border-color: rgba(191,218,207,.16);
+    color: var(--ink);
+  }
+  .dark-mode .modal-backdrop { background: rgba(3,10,17,.58); }
+}
+
