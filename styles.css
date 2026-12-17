@@ -838,9 +838,10 @@ footer{padding:12px 0}
 /* Mobile app navigation: four real views, shared desktop document */
 .mobile-tabbar { display:none; }
 @media (max-width:760px) {
-  #app-shell .content { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
+  #app-shell .content { padding-bottom: 28px; }
   #app-shell .mobile-view { display:none; min-width:0; }
   #app-shell .mobile-view.is-active { display:block; animation: mobile-view-in .18s ease both; }
+  #app-shell .mobile-tabbar { display:none !important; }
   #app-shell .mobile-tabbar {
     position:fixed; inset:auto 0 0; z-index:35;
     display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
@@ -901,4 +902,13 @@ footer{padding:12px 0}
 @media (max-width:760px) {
   #app-shell .mobile-view.is-active { animation:none !important; }
   #app-shell .mobile-tab { transition:none !important; }
+}
+
+/* Single mobile navigation: use the existing slide-out sidebar, not a bottom tab bar. */
+@media (max-width:760px) {
+  #app-shell .mobile-tabbar { display:none !important; }
+  #app-shell .content { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  #app-shell .sidebar { z-index:90; padding-top: max(22px, env(safe-area-inset-top)); padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  #app-shell .sidebar-nav { gap:7px; }
+  #app-shell .nav-item { min-height:46px; }
 }
