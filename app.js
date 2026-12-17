@@ -5,6 +5,9 @@ let currency = localStorage.getItem("ledgerly-currency") || "UGX";
 let editingId = null;
 let currentUser = null;
 let recoveryActive = false;
+let authAttemptInProgress = false;
+let authEventDuringInitialisation = false;
+let authInitialisationComplete = false;
 
 function localDate() {
   const date = new Date();
@@ -886,7 +889,12 @@ byId("sign-in-form").addEventListener("submit", async (event) => {
     submitButton.textContent = "Signing in…";
   }
   setAuthMessage("Checking your account…", "success");
+  authAttemptInProgress = true;
   try {
+    // Do not let a late startup session check overwrite this sign-in attempt.
+    if (!authInitialisationComplete) {
+      await authInitialisationPromise;
+    }
     const result = await supabaseClient.auth.signInWithPassword({
       email: byId("sign-in-email").value.trim(),
       password: byId("sign-in-password").value
@@ -896,13 +904,18 @@ byId("sign-in-form").addEventListener("submit", async (event) => {
       return;
     }
     if (result.data && result.data.session && result.data.user) {
-      showDashboard(result.data.user);
+      // SIGNED_IN normally opens the dashboard. This is a safe fallback if the
+      // auth event was not delivered before the password request resolved.
+      if (!currentUser || currentUser.id !== result.data.user.id || appShell.hidden) {
+        showDashboard(result.data.user);
+      }
       return;
     }
-    setAuthMessage("Your sign-in was received, but no active session was returned. If your email is not confirmed, open the confirmation link sent to your inbox, then try again.", "error");
+    setAuthMessage("Supabase did not return an active session. Please try again.", "error");
   } catch (error) {
     setAuthMessage(readableAuthError(error, "We couldn't reach the sign-in service. Check your connection and try again."), "error");
   } finally {
+    authAttemptInProgress = false;
     if (submitButton) {
       submitButton.disabled = false;
       submitButton.textContent = originalLabel || "Sign in";
@@ -995,24 +1008,37 @@ async function initialiseAuth() {
     return;
   }
   supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (!authInitialisationComplete) authEventDuringInitialisation = true;
     if (event === "PASSWORD_RECOVERY") {
       handleRecovery(session);
       return;
     }
-    if (event === "SIGNED_IN" && !recoveryActive && session && session.user) showDashboard(session.user);
-    if (event === "SIGNED_OUT") {
+    if (event === "SIGNED_IN" && !recoveryActive && session && session.user) {
+      showDashboard(session.user);
+      return;
+    }
+    // Supabase can emit a transient SIGNED_OUT while an auth request is being
+    // resolved. Never let that event erase the active sign-in attempt or its error.
+    if (event === "SIGNED_OUT" && !authAttemptInProgress) {
+      const hadUser = Boolean(currentUser);
       currentUser = null;
       transactions = [];
-      showAuthView("sign-in");
+      if (hadUser) showAuthView("sign-in");
     }
   });
   const result = await supabaseClient.auth.getSession();
-  if (window.location.hash.includes("type=recovery")) handleRecovery(result.data.session);
-  else if (result.data.session && result.data.session.user) showDashboard(result.data.session.user);
-  else showAuthView("sign-in");
+  authInitialisationComplete = true;
+  // If an auth event arrived while getSession() was pending, that newer event
+  // is authoritative. Do not let the older snapshot send the user back to login.
+  if (!authEventDuringInitialisation) {
+    if (window.location.hash.includes("type=recovery")) handleRecovery(result.data.session);
+    else if (result.data.session && result.data.session.user) showDashboard(result.data.session.user);
+    else showAuthView("sign-in");
+  }
 }
 
-initialiseAuth();
+let authInitialisationPromise = Promise.resolve();
+authInitialisationPromise = initialiseAuth();
 
 
 // Progressive Web App installation and lightweight shell caching.
