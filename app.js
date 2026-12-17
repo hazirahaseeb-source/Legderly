@@ -234,12 +234,14 @@ async function deleteSupabase(id) {
 
 function drawChart() {
   const canvas = byId("cashflow-chart");
+  if (!canvas) return;
   const rect = canvas.getBoundingClientRect();
-  const ratio = window.devicePixelRatio || 1;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
   const width = Math.max(rect.width, 1);
   const height = 246;
-  canvas.width = width * ratio;
-  canvas.height = height * ratio;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  canvas.style.height = height + "px";
   const context = canvas.getContext("2d");
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
@@ -258,53 +260,78 @@ function drawChart() {
     sales.push(totals(range).sales);
     expenses.push(totals(range).expenses);
   }
-  const ceiling = Math.max(...sales, ...expenses, 1) * 1.15;
+
+  const ceiling = Math.max(...sales, ...expenses, 1) * 1.18;
   const computed = getComputedStyle(document.body);
-  const grid = computed.getPropertyValue("--line").trim();
-  const blue = computed.getPropertyValue("--blue").trim();
-  const red = computed.getPropertyValue("--red").trim();
+  const grid = computed.getPropertyValue("--line").trim() || "rgba(120,140,160,.18)";
+  const blue = computed.getPropertyValue("--green").trim() || "#168568";
+  const red = computed.getPropertyValue("--red").trim() || "#d87970";
+  const muted = computed.getPropertyValue("--muted").trim() || "#8994a5";
+  const left = 5, right = width - 5, top = 10, bottom = height - 10;
   context.clearRect(0, 0, width, height);
-  context.lineWidth = 1;
+
+  context.save();
   context.strokeStyle = grid;
+  context.lineWidth = 1;
+  context.setLineDash([3, 5]);
   for (let index = 0; index < 4; index += 1) {
-    const y = Math.round(index * height / 3) + .5;
+    const y = Math.round(top + index * (bottom - top) / 3) + .5;
     context.beginPath();
-    context.moveTo(0, y);
-    context.lineTo(width, y);
+    context.moveTo(left, y);
+    context.lineTo(right, y);
     context.stroke();
   }
+  context.restore();
 
   function pointsFor(values) {
     return values.map((value, index) => {
-      const x = 5 + index * (width - 10) / (values.length - 1);
-      const y = height - value / ceiling * (height - 8) - 4;
+      const x = left + index * (right - left) / (values.length - 1);
+      const y = bottom - value / ceiling * (bottom - top);
       return [x, y];
+    });
+  }
+  function trace(points) {
+    context.beginPath();
+    points.forEach((point, index) => {
+      if (!index) context.moveTo(point[0], point[1]);
+      else {
+        const previous = points[index - 1];
+        const mid = (previous[0] + point[0]) / 2;
+        context.bezierCurveTo(mid, previous[1], mid, point[1], point[0], point[1]);
+      }
     });
   }
   function plot(values, color, fill) {
     const points = pointsFor(values);
     if (fill) {
-      const gradient = context.createLinearGradient(0, 0, 0, height);
-      gradient.addColorStop(0, color + "2b");
+      const gradient = context.createLinearGradient(0, top, 0, bottom);
+      gradient.addColorStop(0, color + "30");
       gradient.addColorStop(1, color + "00");
-      context.beginPath();
-      points.forEach((point, index) => index ? context.lineTo(point[0], point[1]) : context.moveTo(point[0], point[1]));
-      context.lineTo(width, height);
-      context.lineTo(0, height);
+      trace(points);
+      context.lineTo(right, bottom);
+      context.lineTo(left, bottom);
       context.closePath();
       context.fillStyle = gradient;
       context.fill();
     }
-    context.beginPath();
-    points.forEach((point, index) => index ? context.lineTo(point[0], point[1]) : context.moveTo(point[0], point[1]));
+    trace(points);
     context.strokeStyle = color;
-    context.lineWidth = 2.25;
+    context.lineWidth = 2.6;
+    context.lineJoin = "round";
+    context.lineCap = "round";
     context.stroke();
-    const last = points[points.length - 1];
-    context.fillStyle = color;
-    context.beginPath();
-    context.arc(last[0], last[1], 3.5, 0, Math.PI * 2);
-    context.fill();
+    points.forEach((point, index) => {
+      if (index !== points.length - 1 && values[index] === 0) return;
+      context.beginPath();
+      context.arc(point[0], point[1], index === points.length - 1 ? 4 : 2.5, 0, Math.PI * 2);
+      context.fillStyle = color;
+      context.fill();
+      context.beginPath();
+      context.arc(point[0], point[1], index === points.length - 1 ? 7 : 4.5, 0, Math.PI * 2);
+      context.strokeStyle = color + "38";
+      context.lineWidth = 1.5;
+      context.stroke();
+    });
   }
   plot(sales, blue, true);
   plot(expenses, red, false);
@@ -322,7 +349,6 @@ function drawChart() {
     labelContainer.append(label);
   });
 }
-
 function renderCategories(list, expenses) {
   const container = byId("category-list");
   const data = new Map();
