@@ -879,3 +879,26 @@ footer{padding:12px 0}
 .notification-centre-modal .notification-actions{display:flex;flex-wrap:wrap;gap:7px}
 .notification-centre-modal .notification-actions button{min-height:34px;padding:7px 10px}
 @media(max-width:600px){.notification-centre-backdrop{align-items:flex-end;padding:0}.notification-centre-modal{width:100%;max-height:88vh;border-radius:22px 22px 0 0;padding:24px 18px calc(20px + env(safe-area-inset-bottom))}.reminder-setting-actions{display:grid;grid-template-columns:1fr 1fr}.notification-centre-modal .notification-actions button{flex:1 1 auto}}
+
+
+/* Mobile entry modal: keep the save action above the persistent tab bar. */
+@media (max-width:760px) {
+  html { scroll-behavior:auto !important; }
+  #modal-backdrop { z-index:70 !important; align-items:flex-start; padding: max(12px, env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+  #modal-backdrop .modal { width:100%; max-width:560px; max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); margin:auto; overflow-y:auto; overscroll-behavior:contain; padding:22px 18px calc(24px + env(safe-area-inset-bottom)); }
+  #modal-backdrop #transaction-form { padding-bottom:10px; }
+  #modal-backdrop #transaction-form .full { position:sticky; bottom:0; z-index:2; min-height:50px; margin-top:14px; box-shadow:0 0 0 10px var(--surface); }
+  #modal-backdrop #transaction-form input,
+  #modal-backdrop #transaction-form select { display:block; width:100%; min-width:0; height:54px; min-height:54px; margin-top:7px; padding:0 14px; box-sizing:border-box; border:1px solid var(--line-strong); border-radius:11px; line-height:1.2; font-size:16px; }
+  #modal-backdrop #transaction-form input[type="date"] { text-align:left; text-align-last:left; -webkit-appearance:none; appearance:none; }
+  #modal-backdrop #transaction-form .form-row { grid-template-columns:minmax(0,1fr); gap:0; }
+  #modal-backdrop .modal label { margin:12px 0 16px; }
+  #app-shell .mobile-tabbar { z-index:35; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #app-shell .mobile-view.is-active { animation:none !important; }
+}
+@media (max-width:760px) {
+  #app-shell .mobile-view.is-active { animation:none !important; }
+  #app-shell .mobile-tab { transition:none !important; }
+}
