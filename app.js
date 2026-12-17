@@ -956,6 +956,44 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
   });
 }
 
+
+const LEDGERLY_VAPID_PUBLIC_KEY="BP14KrzmJ49eZ9AMIx2ExiXPofZEaMW7ul9tyI9StFmOoQEx7PrI_Z2RIKW0TIf-GIcABaEM6HTcInphViMDco4";
+function base64UrlToBytes(value){const pad="=".repeat((4-value.length%4)%4);const raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+function updatePushStatus(text){const el=byId("push-status");if(el)el.textContent=text;}
+async function enableLedgerlyPush(){
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)){updatePushStatus("This browser does not support device notifications.");return;}
+ if(!supabaseClient||!currentUser){updatePushStatus("Sign in to enable device notifications.");return;}
+ if(!window.isSecureContext){updatePushStatus("Device notifications require HTTPS or localhost.");return;}
+ const permission=await Notification.requestPermission();
+ if(permission!=="granted"){updatePushStatus("Notifications are blocked in browser settings.");return;}
+ try{
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(LEDGERLY_VAPID_PUBLIC_KEY)});
+  const json=subscription.toJSON();
+  const {error}=await supabaseClient.from("push_subscriptions").upsert({user_id:currentUser.id,endpoint:json.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,device_label:navigator.userAgent.slice(0,120),last_seen_at:new Date().toISOString()},{onConflict:"user_id,endpoint"});
+  if(error)throw error;
+  updatePushStatus("Device notifications are enabled on this device.");
+  byId("enable-push").textContent="Disable on this device";
+  byId("enable-push").dataset.enabled="true";
+ }catch(error){console.error("Push setup failed:",error);updatePushStatus(error.message||"Could not enable device notifications.");}
+}
+async function disableLedgerlyPush(){
+ try{
+  const registration=await navigator.serviceWorker.ready,subscription=await registration.pushManager.getSubscription();
+  if(subscription)await subscription.unsubscribe();
+  if(supabaseClient&&currentUser)await supabaseClient.from("push_subscriptions").delete().eq("user_id",currentUser.id).eq("endpoint",subscription?.endpoint||"");
+  updatePushStatus("Device notifications are disabled on this device.");
+  byId("enable-push").textContent="Enable device alerts";byId("enable-push").dataset.enabled="false";
+ }catch(error){updatePushStatus("Could not disable notifications: "+error.message);}
+}
+byId("enable-push").addEventListener("click",()=>byId("enable-push").dataset.enabled==="true"?disableLedgerlyPush():enableLedgerlyPush());
+async function refreshLedgerlyPushStatus(){
+ if(!("serviceWorker" in navigator)||!currentUser)return;
+ try{const registration=await navigator.serviceWorker.ready,sub=await registration.pushManager.getSubscription();if(sub){updatePushStatus("Device notifications are enabled on this device.");byId("enable-push").textContent="Disable on this device";byId("enable-push").dataset.enabled="true";}}
+ catch(error){console.warn("Could not inspect push subscription",error);}
+}
+
 let reminderPrefs={daily_enabled:true,daily_time:"19:00",timezone:"Africa/Kampala",remind_sales:true,remind_expenses:true,remind_closing:true,payment_enabled:true};
 let reminderNotifications=[],paymentObligations=[];
 const safeReminderText=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -969,7 +1007,7 @@ async function initialiseReminders(){
  ]);
  if(p.data)reminderPrefs={...reminderPrefs,...p.data};
  else await supabaseClient.from("reminder_preferences").upsert({user_id:currentUser.id,...reminderPrefs});
- paymentObligations=o.data||[];reminderNotifications=n.data||[];
+ paymentObligations=o.data||[];reminderNotifications=n.data||[];await refreshLedgerlyPushStatus();
  byId("daily-reminders-enabled").checked=reminderPrefs.daily_enabled;
  byId("payment-reminders-enabled").checked=reminderPrefs.payment_enabled;
  byId("daily-reminder-time").value=String(reminderPrefs.daily_time||"19:00").slice(0,5);
