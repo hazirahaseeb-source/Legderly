@@ -455,3 +455,7 @@ footer{padding:12px 0}
 .status-pill.overdue{background:#fde9e6;color:#a83c2d}.status-pill.paid{background:#e4f4eb;color:#16734f}
 .notification-card.unread{border-color:var(--blue);background:var(--blue-soft)}
 @media(max-width:760px){.reminder-columns{grid-template-columns:1fr}.reminder-settings{align-items:flex-start}.reminder-time-setting{width:100%;justify-content:space-between}.notification-bell{padding:7px 8px}.topbar-actions{gap:7px}}
+
+.push-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.push-controls>div{display:grid;gap:4px}.push-controls strong{font-size:12px}.push-controls small{font-size:10px;color:var(--muted)}
+@media(max-width:520px){.push-controls{align-items:flex-start;flex-direction:column}.push-controls button{width:100%}}
