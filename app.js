@@ -818,7 +818,8 @@ document.addEventListener("keydown", (event) => {
 function activateMobileView(view) {
   const validViews = ["home", "records", "reports", "more"];
   if (!validViews.includes(view)) return;
-  document.querySelectorAll("[data-mobile-view]").forEach((section) => {
+  const sections = document.querySelectorAll("[data-mobile-view]");
+  sections.forEach((section) => {
     const active = section.dataset.mobileView === view;
     section.classList.toggle("is-active", active);
     section.hidden = !active;
@@ -832,7 +833,9 @@ function activateMobileView(view) {
   const titles = {home:"Financial overview",records:"Records",reports:"Reports",more:"More"};
   const crumb = document.querySelector(".crumbs strong");
   if (crumb) crumb.textContent = titles[view];
-  window.scrollTo({top:0,behavior:"auto"});
+  // Reset immediately. Avoid smooth-scroll animation delaying the next tap.
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
   if (view === "reports") renderReport();
   if (view === "more" && currentUser) loadAuditTrail();
 }
