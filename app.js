@@ -875,15 +875,39 @@ byId("forgot-password").addEventListener("click", () => {
 });
 byId("sign-in-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const submitButton = byId("sign-in-form").querySelector('button[type="submit"]');
+  const originalLabel = submitButton ? submitButton.textContent : "";
   if (!supabaseClient) {
     setAuthMessage("Ledgerly is missing its Supabase configuration.", "error");
     return;
   }
-  const result = await supabaseClient.auth.signInWithPassword({
-    email: byId("sign-in-email").value.trim(),
-    password: byId("sign-in-password").value
-  });
-  if (result.error) setAuthMessage(readableAuthError(result.error, "Unable to sign in."), "error");
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Signing in…";
+  }
+  setAuthMessage("Checking your account…", "success");
+  try {
+    const result = await supabaseClient.auth.signInWithPassword({
+      email: byId("sign-in-email").value.trim(),
+      password: byId("sign-in-password").value
+    });
+    if (result.error) {
+      setAuthMessage(readableAuthError(result.error, "Unable to sign in."), "error");
+      return;
+    }
+    if (result.data && result.data.session && result.data.user) {
+      showDashboard(result.data.user);
+      return;
+    }
+    setAuthMessage("Your sign-in was received, but no active session was returned. If your email is not confirmed, open the confirmation link sent to your inbox, then try again.", "error");
+  } catch (error) {
+    setAuthMessage(readableAuthError(error, "We couldn't reach the sign-in service. Check your connection and try again."), "error");
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = originalLabel || "Sign in";
+    }
+  }
 });
 byId("sign-up-form").addEventListener("submit", async (event) => {
   event.preventDefault();
