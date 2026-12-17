@@ -884,3 +884,6 @@ footer{padding:12px 0}
 
 /* Hard stop: the legacy fixed bottom tab strip is retired on mobile. */
 @media screen and (max-width:760px){#app-shell .mobile-tabbar,.mobile-tabbar{display:none!important;visibility:hidden!important;pointer-events:none!important;height:0!important;min-height:0!important;overflow:hidden!important}}
+
+/* Hidden modal layers must never cover the page before they are opened. */
+.modal-backdrop[hidden] { display: none !important; }
