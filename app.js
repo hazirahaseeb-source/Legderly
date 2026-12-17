@@ -965,7 +965,7 @@ async function initialiseReminders(){
  const [p,o,n]=await Promise.all([
   supabaseClient.from("reminder_preferences").select("*").eq("user_id",currentUser.id).maybeSingle(),
   supabaseClient.from("payment_obligations").select("*").eq("user_id",currentUser.id).order("due_date"),
-  supabaseClient.from("notifications").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(80)
+  supabaseClient.from("notifications").select("*").eq("user_id",currentUser.id).is("dismissed_at",null).order("created_at",{ascending:false}).limit(30)
  ]);
  if(p.data)reminderPrefs={...reminderPrefs,...p.data};
  else await supabaseClient.from("reminder_preferences").upsert({user_id:currentUser.id,...reminderPrefs});
@@ -992,11 +992,11 @@ async function generateDueReminders(){
  if(reminderPrefs.payment_enabled)for(const item of paymentObligations.filter(x=>["open","partial"].includes(x.status)&&x.due_date<=day)){
   const late=item.due_date<day,type=late?"payment_overdue":"payment_due",amount=Math.max(0,Number(item.amount_total)-Number(item.amount_paid));
   const label=item.direction==="receivable"?"Customer payment":"Supplier payment";
-  await addInAppNotification(type,(late?"Overdue: ":"Due today: ")+item.contact_name,label+" of "+money(amount)+(late?" is overdue.":" is due today."),type+":"+item.id+":"+day,item.id);
+  await addInAppNotification(type,(late?"Overdue: ":"Due today: ")+item.contact_name,label+" of "+money(amount)+(late?" is overdue.":" is due today."),(late?"payment_overdue:":"payment_due:")+item.id+(late?"":":"+item.due_date),item.id);
  }
 }
 function renderReminderCentre(){
- const visibleNotifications=reminderNotifications.filter(x=>!x.snoozed_until||new Date(x.snoozed_until)<=new Date());
+ const visibleNotifications=reminderNotifications.filter(x=>!x.dismissed_at&&(!x.snoozed_until||new Date(x.snoozed_until)<=new Date())).slice(0,30);
  const unread=visibleNotifications.filter(x=>!x.read_at&&!x.completed_at).length;
  byId("notification-count").textContent=String(unread);
  byId("notification-bell").setAttribute("aria-label",unread+" unread reminders");
@@ -1028,11 +1028,23 @@ byId("obligation-list").addEventListener("click",async e=>{
  }
  if(cancel&&confirm("Cancel this payment obligation?")){const {error}=await supabaseClient.from("payment_obligations").update({status:"cancelled"}).eq("id",cancel.dataset.obligationDelete).eq("user_id",currentUser.id);if(error){alert(error.message);return;}paymentObligations=paymentObligations.map(x=>x.id===cancel.dataset.obligationDelete?{...x,status:"cancelled"}:x);renderReminderCentre();}
 });
+async function dismissLedgerlyNotification(id){
+ const dismissedAt=new Date().toISOString();
+ const {error}=await supabaseClient.from("notifications").update({dismissed_at:dismissedAt}).eq("id",id).eq("user_id",currentUser.id);
+ if(error){console.error("Could not dismiss notification:",error.message);return;}
+ reminderNotifications=reminderNotifications.filter(x=>x.id!==id);
+ renderReminderCentre();
+}
 byId("notification-list").addEventListener("click",async e=>{
+ const dismiss=e.target.closest("[data-notification-dismiss]");
+ if(dismiss){await dismissLedgerlyNotification(dismiss.dataset.notificationDismiss);return;}
  const t=e.target.closest("[data-notification-read],[data-notification-complete],[data-notification-snooze]");if(!t)return;
  const id=t.dataset.notificationRead||t.dataset.notificationComplete||t.dataset.notificationSnooze;
  const patch=t.dataset.notificationRead?{read_at:new Date().toISOString()}:t.dataset.notificationComplete?{completed_at:new Date().toISOString(),read_at:new Date().toISOString()}:{snoozed_until:new Date(Date.now()+86400000).toISOString()};
  const {error}=await supabaseClient.from("notifications").update(patch).eq("id",id).eq("user_id",currentUser.id);if(error){alert(error.message);return;}
  reminderNotifications=reminderNotifications.map(x=>x.id===id?{...x,...patch}:x);renderReminderCentre();
 });
+let notificationSwipeStartX=0;
+byId("notification-list").addEventListener("touchstart",e=>{const card=e.target.closest("[data-notification-card]");if(card)notificationSwipeStartX=e.changedTouches[0].clientX;},{passive:true});
+byId("notification-list").addEventListener("touchend",async e=>{const card=e.target.closest("[data-notification-card]");if(!card)return;const delta=e.changedTouches[0].clientX-notificationSwipeStartX;if(Math.abs(delta)>85)await dismissLedgerlyNotification(card.dataset.notificationCard);},{passive:true});
 byId("notification-bell").addEventListener("click",()=>byId("reminders").scrollIntoView({behavior:"smooth",block:"start"}));
