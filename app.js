@@ -1054,8 +1054,19 @@ async function refreshLedgerlyPushStatus(){
  catch(error){console.warn("Could not inspect push subscription",error);}
 }
 
-let reminderPrefs={daily_enabled:true,daily_time:"19:00",timezone:"Africa/Kampala",remind_sales:true,remind_expenses:true,remind_closing:true,payment_enabled:true};
+let reminderPrefs={daily_enabled:true,daily_time:"19:00",timezone:"Africa/Kampala",remind_sales:false,remind_expenses:false,remind_closing:false,payment_enabled:false};
 let reminderNotifications=[],paymentObligations=[];
+let reminderAudioContext=null;
+const soundPreferenceKey="ledgerly-reminder-sound";
+function playSignatureChime(){
+ if(localStorage.getItem(soundPreferenceKey)==="false")return;
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;reminderAudioContext=reminderAudioContext||new AC();if(reminderAudioContext.state==="suspended")reminderAudioContext.resume();const start=reminderAudioContext.currentTime+.02;
+ [[659.25,0],[783.99,.24]].forEach(([hz,offset])=>{const osc=reminderAudioContext.createOscillator(),gain=reminderAudioContext.createGain();osc.type="sine";osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,start+offset);gain.gain.exponentialRampToValueAtTime(.07,start+offset+.035);gain.gain.exponentialRampToValueAtTime(.0001,start+offset+.62);osc.connect(gain);gain.connect(reminderAudioContext.destination);osc.start(start+offset);osc.stop(start+offset+.66);});
+ }catch(error){console.warn("Ledgerly chime could not play:",error);}
+}
+function openNotificationCentre(){byId("notification-centre-backdrop").hidden=false;document.body.classList.add("modal-open");renderReminderCentre();}
+function closeNotificationCentre(){byId("notification-centre-backdrop").hidden=true;document.body.classList.remove("modal-open");}
+
 const safeReminderText=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function reminderToday(){return new Intl.DateTimeFormat("en-CA",{timeZone:reminderPrefs.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
 async function initialiseReminders(){
@@ -1067,7 +1078,7 @@ async function initialiseReminders(){
  ]);
  if(p.data)reminderPrefs={...reminderPrefs,...p.data};
  else await supabaseClient.from("reminder_preferences").upsert({user_id:currentUser.id,...reminderPrefs});
- paymentObligations=o.data||[];reminderNotifications=n.data||[];await refreshLedgerlyPushStatus();
+ paymentObligations=o.data||[];reminderNotifications=(n.data||[]).filter(x=>!String(x.notification_type||"").startsWith("payment_"));await refreshLedgerlyPushStatus();
  byId("daily-reminders-enabled").checked=reminderPrefs.daily_enabled;
  byId("payment-reminders-enabled").checked=reminderPrefs.payment_enabled;
  byId("daily-reminder-time").value=String(reminderPrefs.daily_time||"19:00").slice(0,5);
@@ -1075,41 +1086,40 @@ async function initialiseReminders(){
 }
 async function addInAppNotification(type,title,body,key,obligationId=null){
  const {data,error}=await supabaseClient.from("notifications").upsert({user_id:currentUser.id,notification_type:type,title,body,dedupe_key:key,scheduled_for:reminderToday(),obligation_id:obligationId},{onConflict:"dedupe_key",ignoreDuplicates:true}).select().maybeSingle();
- if(error){console.error(error.message);return;}if(data&&!reminderNotifications.some(x=>x.id===data.id))reminderNotifications.unshift(data);
+ if(error){console.error(error.message);return;}
+ if(data&&!reminderNotifications.some(x=>x.id===data.id)){reminderNotifications.unshift(data);if(type==="daily_bookkeeping")playSignatureChime();}
 }
+
 async function generateDueReminders(){
- if(!currentUser)return;
+ if(!currentUser||!reminderPrefs.daily_enabled)return;
  const now=new Intl.DateTimeFormat("en-GB",{timeZone:reminderPrefs.timezone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
  const [h,m]=String(reminderPrefs.daily_time||"19:00").slice(0,5).split(":").map(Number),day=reminderToday();
- if(reminderPrefs.daily_enabled&&now[0]*60+now[1]>=h*60+m){
-  const entries=transactions.filter(t=>t.date===day);
-  if(reminderPrefs.remind_sales&&!entries.some(t=>t.type==="sale"))await addInAppNotification("daily_sales","Record today’s sales","Add today’s sales before closing the books.","daily_sales:"+currentUser.id+":"+day);
-  if(reminderPrefs.remind_expenses&&!entries.some(t=>t.type==="expense"))await addInAppNotification("daily_expenses","Record today’s expenses","Check that all business expenses are in the ledger.","daily_expenses:"+currentUser.id+":"+day);
-  if(reminderPrefs.remind_closing)await addInAppNotification("daily_closing","Complete your daily close","Review today’s activity and confirm your closing sales.","daily_closing:"+currentUser.id+":"+day);
- }
- if(reminderPrefs.payment_enabled)for(const item of paymentObligations.filter(x=>["open","partial"].includes(x.status)&&x.due_date<=day)){
-  const late=item.due_date<day,type=late?"payment_overdue":"payment_due",amount=Math.max(0,Number(item.amount_total)-Number(item.amount_paid));
-  const label=item.direction==="receivable"?"Customer payment":"Supplier payment";
-  await addInAppNotification(type,(late?"Overdue: ":"Due today: ")+item.contact_name,label+" of "+money(amount)+(late?" is overdue.":" is due today."),(late?"payment_overdue:":"payment_due:")+item.id+(late?"":":"+item.due_date),item.id);
- }
+ if(now[0]*60+now[1]<h*60+m)return;
+ const key="daily_bookkeeping:"+currentUser.id+":"+day;if(reminderNotifications.some(n=>n.dedupe_key===key))return;
+ await addInAppNotification("daily_bookkeeping","Time to update your books","Record today’s sales, expenses, purchases, customer payments received and amounts still owed.","daily_bookkeeping:"+currentUser.id+":"+day);
 }
+
 function renderReminderCentre(){
- const visibleNotifications=reminderNotifications.filter(x=>!x.dismissed_at&&(!x.snoozed_until||new Date(x.snoozed_until)<=new Date())).slice(0,30);
- const unread=visibleNotifications.filter(x=>!x.read_at&&!x.completed_at).length;
- byId("notification-count").textContent=String(unread);
- byId("notification-bell").setAttribute("aria-label",unread+" unread reminders");
- byId("obligation-list").innerHTML=paymentObligations.length?paymentObligations.map(o=>{
-  const due=Math.max(0,Number(o.amount_total)-Number(o.amount_paid)),late=!["paid","cancelled"].includes(o.status)&&o.due_date<reminderToday();
-  const status=o.status==="paid"?"Paid":o.status==="cancelled"?"Cancelled":late?"Overdue":o.status==="partial"?"Part-paid":"Open";
-  return '<article class="obligation-card"><div class="obligation-card-top"><strong>'+safeReminderText(o.contact_name)+' · '+(o.direction==="receivable"?"To receive":"To pay")+'</strong><span class="status-pill '+(o.status==="paid"?"paid":late?"overdue":"")+'">'+status+'</span></div><p>'+safeReminderText(o.description)+'</p><div class="obligation-meta">Outstanding: <strong>'+money(due)+'</strong> · Due '+safeReminderText(o.due_date)+'</div>'+(["paid","cancelled"].includes(o.status)?"":'<div class="obligation-actions"><button data-payment="'+o.id+'">Record payment</button><button data-obligation-delete="'+o.id+'">Cancel</button></div>')+'</article>';
- }).join(""):'<p class="history-empty">No payment obligations yet. Add one above to start tracking balances.</p>';
- byId("notification-list").innerHTML=visibleNotifications.length?visibleNotifications.map(n=>'<article class="notification-card '+(!n.read_at&&!n.completed_at?"unread":"")+'" data-notification-card="'+n.id+'"><div class="notification-card-top"><strong>'+safeReminderText(n.title)+'</strong><span class="obligation-meta">'+safeReminderText(n.scheduled_for)+'</span></div><p>'+safeReminderText(n.body)+'</p><div class="notification-actions">'+(!n.read_at?'<button data-notification-read="'+n.id+'">Mark read</button>':'')+(!n.completed_at?'<button data-notification-complete="'+n.id+'">Complete</button>':'')+'<button data-notification-snooze="'+n.id+'">Snooze 1 day</button><button data-notification-dismiss="'+n.id+'" aria-label="Dismiss notification">Dismiss</button></div></article>').join(""):'<p class="history-empty">No reminders yet. Daily prompts appear after your chosen time.</p>';
+ const list=reminderNotifications.filter(n=>!n.dismissed_at&&!String(n.notification_type||"").startsWith("payment_")).sort((x,y)=>String(y.created_at||"").localeCompare(String(x.created_at||""))).slice(0,20);
+ const unread=list.filter(n=>!n.read_at&&!n.completed_at).length;
+ byId("notification-count").textContent=unread>9?"9+":String(unread);byId("notification-bell").setAttribute("aria-label",unread+" unread reminders");byId("notification-summary").textContent=unread?unread+" unread reminder"+(unread===1?"":"s"):"You’re all caught up";
+ byId("obligation-list").innerHTML=paymentObligations.length?paymentObligations.map(o=>{const due=Math.max(0,Number(o.amount_total)-Number(o.amount_paid)),late=!["paid","cancelled"].includes(o.status)&&o.due_date<reminderToday(),status=o.status==="paid"?"Paid":o.status==="cancelled"?"Cancelled":late?"Overdue":o.status==="partial"?"Part-paid":"Open";return '<article class="obligation-card"><div class="obligation-card-top"><strong>'+safeReminderText(o.contact_name)+' · '+(o.direction==="receivable"?"To receive":"To pay")+'</strong><span class="status-pill '+(o.status==="paid"?"paid":late?"overdue":"")+'">'+status+'</span></div><p>'+safeReminderText(o.description)+'</p><div class="obligation-meta">Outstanding: <strong>'+money(due)+'</strong> · Due '+safeReminderText(o.due_date)+'</div>'+(["paid","cancelled"].includes(o.status)?"":'<div class="obligation-actions"><button data-payment="'+o.id+'">Record payment</button><button data-obligation-delete="'+o.id+'">Cancel</button></div>')+'</article>';}).join(""):'<p class="history-empty">No payment obligations yet. Add one above to start tracking balances.</p>';
+ byId("notification-list").innerHTML=list.length?list.map(n=>'<article class="notification-card '+(!n.read_at&&!n.completed_at?"unread":"")+'" data-notification-card="'+n.id+'"><div class="notification-card-top"><strong>'+safeReminderText(n.title)+'</strong><span class="obligation-meta">'+safeReminderText(n.scheduled_for)+'</span></div><p>'+safeReminderText(n.body)+'</p><div class="notification-actions">'+(!n.read_at?'<button data-notification-read="'+n.id+'">Mark read</button>':'')+'<button data-notification-snooze="'+n.id+'">Snooze 1 day</button><button data-notification-dismiss="'+n.id+'">Dismiss</button></div></article>').join(""):'<p class="history-empty">No reminders yet. Your daily bookkeeping prompt will appear here.</p>';
 }
+
 byId("save-reminder-settings").addEventListener("click",async()=>{
- reminderPrefs.daily_enabled=byId("daily-reminders-enabled").checked;reminderPrefs.payment_enabled=byId("payment-reminders-enabled").checked;reminderPrefs.daily_time=byId("daily-reminder-time").value||"19:00";
- const {error}=await supabaseClient.from("reminder_preferences").upsert({user_id:currentUser.id,...reminderPrefs});
- if(error){alert(error.message);return;}await generateDueReminders();renderReminderCentre();alert("Reminder preferences saved.");
+ reminderPrefs.daily_enabled=byId("daily-reminders-enabled").checked;reminderPrefs.daily_time=byId("daily-reminder-time").value||"19:00";reminderPrefs.timezone="Africa/Kampala";reminderPrefs.remind_sales=false;reminderPrefs.remind_expenses=false;reminderPrefs.remind_closing=false;reminderPrefs.payment_enabled=false;
+ localStorage.setItem(soundPreferenceKey,byId("reminder-sound-enabled").checked?"true":"false");
+ const {error}=await supabaseClient.from("reminder_preferences").upsert({user_id:currentUser.id,...reminderPrefs});if(error){alert(error.message);return;}await generateDueReminders();renderReminderCentre();alert("Daily reminder preferences saved.");
 });
+byId("test-reminder-sound").addEventListener("click",()=>{if(byId("reminder-sound-enabled").checked)playSignatureChime();else alert("Turn on Signature Chime first.");});
+byId("reminder-sound-enabled").addEventListener("change",e=>localStorage.setItem(soundPreferenceKey,e.target.checked?"true":"false"));
+byId("open-notification-centre").addEventListener("click",openNotificationCentre);byId("notification-bell").addEventListener("click",openNotificationCentre);
+byId("close-notification-centre").addEventListener("click",closeNotificationCentre);
+byId("notification-centre-backdrop").addEventListener("click",e=>{if(e.target===e.currentTarget)closeNotificationCentre();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!byId("notification-centre-backdrop").hidden)closeNotificationCentre();});
+byId("mark-notifications-read").addEventListener("click",async()=>{const ids=reminderNotifications.filter(n=>!n.read_at&&!n.dismissed_at).map(n=>n.id);if(!ids.length)return;const stamp=new Date().toISOString();const {error}=await supabaseClient.from("notifications").update({read_at:stamp}).in("id",ids).eq("user_id",currentUser.id);if(error){alert(error.message);return;}reminderNotifications=reminderNotifications.map(n=>ids.includes(n.id)?{...n,read_at:stamp}:n);renderReminderCentre();});
+
 byId("obligation-form").addEventListener("submit",async e=>{
  e.preventDefault();const d=new FormData(e.currentTarget),row={user_id:currentUser.id,direction:d.get("direction"),contact_name:String(d.get("contact_name")).trim(),description:String(d.get("description")).trim(),amount_total:Number(d.get("amount_total")),due_date:d.get("due_date")};
  const {data,error}=await supabaseClient.from("payment_obligations").insert(row).select().single();
@@ -1122,7 +1132,9 @@ byId("obligation-list").addEventListener("click",async e=>{
   const {error}=await supabaseClient.from("payment_records").insert({user_id:currentUser.id,obligation_id:item.id,amount,paid_at:reminderToday()});
   if(error){alert(error.message);return;}const fresh=await supabaseClient.from("payment_obligations").select("*").eq("user_id",currentUser.id).order("due_date");paymentObligations=fresh.data||[];
   const updated=paymentObligations.find(x=>x.id===item.id);if(updated?.status==="paid")await supabaseClient.from("notifications").update({completed_at:new Date().toISOString(),read_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("obligation_id",item.id);
+  byId("reminder-sound-enabled").checked=localStorage.getItem(soundPreferenceKey)!=="false";
   await generateDueReminders();renderReminderCentre();
+  window.setInterval(()=>{if(currentUser&&!document.hidden)generateDueReminders();},30000);
  }
  if(cancel&&confirm("Cancel this payment obligation?")){const {error}=await supabaseClient.from("payment_obligations").update({status:"cancelled"}).eq("id",cancel.dataset.obligationDelete).eq("user_id",currentUser.id);if(error){alert(error.message);return;}paymentObligations=paymentObligations.map(x=>x.id===cancel.dataset.obligationDelete?{...x,status:"cancelled"}:x);renderReminderCentre();}
 });
@@ -1145,7 +1157,4 @@ byId("notification-list").addEventListener("click",async e=>{
 let notificationSwipeStartX=0;
 byId("notification-list").addEventListener("touchstart",e=>{const card=e.target.closest("[data-notification-card]");if(card)notificationSwipeStartX=e.changedTouches[0].clientX;},{passive:true});
 byId("notification-list").addEventListener("touchend",async e=>{const card=e.target.closest("[data-notification-card]");if(!card)return;const delta=e.changedTouches[0].clientX-notificationSwipeStartX;if(Math.abs(delta)>85)await dismissLedgerlyNotification(card.dataset.notificationCard);},{passive:true});
-byId("notification-bell").addEventListener("click",()=>{
- if(window.matchMedia("(max-width: 760px)").matches) activateMobileView("more");
- else byId("reminders").scrollIntoView({behavior:"smooth",block:"start"});
-});
+
