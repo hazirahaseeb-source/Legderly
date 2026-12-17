@@ -83,6 +83,7 @@
         <div class="topbar-actions"><button class="notification-bell" id="notification-bell" type="button" aria-label="Open reminders"><span class="notification-bell-icon" data-icon="bell"></span><span id="notification-count">0</span></button><button class="install-app-button" id="install-app" type="button" hidden><span data-icon="download"></span> Install app</button><div class="topbar-user"><span class="sync-dot"></span><span id="account-email">Secure account</span></div></div>
       </header>
       <section class="content" id="overview">
+        <div class="mobile-view is-active" data-mobile-view="home" aria-label="Home view">
         <div class="page-heading">
           <div><p class="eyebrow">FINANCIAL OVERVIEW</p><h1>Your money, in focus.</h1><p class="muted" id="period-description">A clear view of the money recorded this month.</p></div>
           <div class="heading-actions"><button id="add-transaction" class="secondary-button" type="button"><span data-icon="plus"></span>Add expense</button><button id="record-sale" class="primary-button" type="button"><span data-icon="plus"></span>Post sales</button></div>
@@ -118,12 +119,16 @@
           <section class="panel performance-panel"><div class="panel-heading"><div><p class="panel-kicker">PERIOD SNAPSHOT</p><h2>Accounting view</h2></div></div><dl class="accounting-list"><div><dt>Gross sales</dt><dd id="snapshot-sales">$0.00</dd></div><div><dt>Less: operating expenses</dt><dd id="snapshot-expenses">$0.00</dd></div><div class="total-row"><dt>Net result</dt><dd id="snapshot-profit">$0.00</dd></div></dl><p class="panel-footnote">Based only on entries recorded in Ledgerly for this period.</p></section>
         </div>
 
+        </div>
+        <div class="mobile-view" data-mobile-view="records" aria-label="Records view">
         <section class="panel transactions-panel" id="ledger">
           <div class="panel-heading transaction-heading"><div><p class="panel-kicker">BOOK OF RECORD</p><h2>Ledger activity</h2><p class="muted">Every sale and expense in the selected period</p></div><button class="secondary-button compact-action" id="ledger-add-entry" type="button"><span data-icon="plus"></span> New entry</button></div>
           <div class="table-wrap"><table><thead><tr><th>ENTRY</th><th>DATE</th><th>CATEGORY</th><th class="amount-column">AMOUNT</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="transaction-list"></tbody></table><div class="empty-state" id="empty-state"><span data-icon="receipt-text"></span><h3>No entries for this period</h3><p>Post sales or add an expense to begin building this month’s ledger.</p><button class="text-button" id="empty-add-entry" type="button">Create an entry →</button></div></div>
         </section>
         <section class="panel history-panel"><div class="panel-heading"><div><p class="panel-kicker">DAILY CLOSE</p><h2>Daily results</h2><p class="muted">A compact view of each day with activity</p></div></div><div id="daily-history-list" class="daily-history-list"></div></section>
 
+        </div>
+        <div class="mobile-view" data-mobile-view="reports" aria-label="Reports view">
         <section class="panel reports-panel" id="reports">
           <div class="panel-heading report-heading"><div><p class="panel-kicker">FINANCIAL REPORTS</p><h2>Period report</h2><p class="muted">Summarise recorded sales and expenses for any date range.</p></div><div class="report-actions"><button class="secondary-button compact-action" id="print-report" type="button">Print / Save PDF</button><button class="secondary-button compact-action" id="export-report" type="button"><span data-icon="download"></span> Export CSV</button></div></div>
           <div class="report-filters"><label>From<input id="report-start" type="date"></label><label>To<input id="report-end" type="date"></label><button class="primary-button" id="run-report" type="button">Run report</button></div>
@@ -137,6 +142,8 @@
           <div id="audit-list" class="audit-list"><p class="history-empty">Audit activity will appear here.</p></div>
         </section>
 
+        </div>
+        <div class="mobile-view" data-mobile-view="more" aria-label="More view">
         <section class="panel reminders-panel" id="reminders">
           <div class="panel-heading"><div><p class="panel-kicker">STAY ON TRACK</p><h2>Reminders & notifications</h2><p class="muted">Choose when Ledgerly can send useful alerts to your phone or desktop.</p></div><span class="reminder-time-label">Daily · 7:00 PM</span></div>
           <div class="reminder-settings">
@@ -162,7 +169,14 @@
           </div>
         </section>
         <footer>Ledgerly <span>•</span> Private records, clear decisions.</footer>
+        </div>
       </section>
+      <nav class="mobile-tabbar" aria-label="Mobile navigation">
+        <button class="mobile-tab active" type="button" data-mobile-nav="home" aria-current="page"><span data-icon="house"></span><small>Home</small></button>
+        <button class="mobile-tab" type="button" data-mobile-nav="records"><span data-icon="book-open"></span><small>Records</small></button>
+        <button class="mobile-tab" type="button" data-mobile-nav="reports"><span data-icon="chart-no-axes-combined"></span><small>Reports</small></button>
+        <button class="mobile-tab" type="button" data-mobile-nav="more"><span data-icon="grid-2x2"></span><small>More</small></button>
+      </nav>
     </main>
   </div>
 
