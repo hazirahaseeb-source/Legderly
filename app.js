@@ -6,8 +6,7 @@ let editingId = null;
 let currentUser = null;
 let recoveryActive = false;
 let authAttemptInProgress = false;
-let authEventDuringInitialisation = false;
-let authInitialisationComplete = false;
+let authEventVersion = 0;
 
 function localDate() {
   const date = new Date();
@@ -897,10 +896,8 @@ byId("sign-in-form").addEventListener("submit", async (event) => {
   setAuthMessage("Checking your account…", "success");
   authAttemptInProgress = true;
   try {
-    // Do not let a late startup session check overwrite this sign-in attempt.
-    if (!authInitialisationComplete) {
-      await authInitialisationPromise;
-    }
+    // Supabase's INITIAL_SESSION event owns startup state. Do not block a
+    // fresh sign-in on a separate getSession() initialisation request.
     const result = await supabaseClient.auth.signInWithPassword({
       email: byId("sign-in-email").value.trim(),
       password: byId("sign-in-password").value
@@ -1004,8 +1001,9 @@ byId("sign-out").addEventListener("click", async () => {
   showAuthView("sign-in");
 });
 
-async function initialiseAuth() {
-  // Keep the private application hidden until Supabase confirms a session.
+function initialiseAuth() {
+  // Supabase emits INITIAL_SESSION after loading its persisted session. Use
+  // that event as the single source of truth for the initial screen.
   authShell.hidden = false;
   appShell.hidden = true;
   if (!supabaseClient) {
@@ -1013,38 +1011,65 @@ async function initialiseAuth() {
     setAuthMessage("Ledgerly is missing its Supabase configuration.", "error");
     return;
   }
+
   supabaseClient.auth.onAuthStateChange((event, session) => {
-    if (!authInitialisationComplete) authEventDuringInitialisation = true;
+    authEventVersion += 1;
+    const eventVersion = authEventVersion;
+
+    if (event === "INITIAL_SESSION") {
+      // A user may submit the form before startup restoration finishes.
+      // In that case, let the sign-in result and SIGNED_IN event decide.
+      if (authAttemptInProgress) return;
+      if (window.location.hash.includes("type=recovery")) handleRecovery(session);
+      else if (session && session.user) showDashboard(session.user);
+      else showAuthView("sign-in");
+      return;
+    }
+
     if (event === "PASSWORD_RECOVERY") {
       handleRecovery(session);
       return;
     }
-    if (event === "SIGNED_IN" && !recoveryActive && session && session.user) {
+
+    if (
+      (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") &&
+      !recoveryActive &&
+      session &&
+      session.user
+    ) {
       showDashboard(session.user);
       return;
     }
-    // Supabase can emit a transient SIGNED_OUT while an auth request is being
-    // resolved. Never let that event erase the active sign-in attempt or its error.
-    if (event === "SIGNED_OUT" && !authAttemptInProgress) {
-      const hadUser = Boolean(currentUser);
-      currentUser = null;
-      transactions = [];
-      if (hadUser) showAuthView("sign-in");
+
+    if (event === "SIGNED_OUT") {
+      // Ignore a sign-out notification while a password sign-in is in flight.
+      // Otherwise verify the current session outside the auth callback before
+      // hiding the dashboard. This prevents an older SIGNED_OUT event from
+      // overriding a newer successful sign-in.
+      if (authAttemptInProgress) return;
+      window.setTimeout(async () => {
+        if (eventVersion !== authEventVersion || authAttemptInProgress) return;
+        try {
+          const result = await supabaseClient.auth.getSession();
+          if (eventVersion !== authEventVersion || authAttemptInProgress) return;
+          if (result.data && result.data.session && result.data.session.user) {
+            showDashboard(result.data.session.user);
+            return;
+          }
+        } catch (error) {
+          console.warn("Could not verify the session after sign-out:", error);
+        }
+        if (eventVersion !== authEventVersion || authAttemptInProgress) return;
+        currentUser = null;
+        transactions = [];
+        recoveryActive = false;
+        showAuthView("sign-in");
+      }, 0);
     }
   });
-  const result = await supabaseClient.auth.getSession();
-  authInitialisationComplete = true;
-  // If an auth event arrived while getSession() was pending, that newer event
-  // is authoritative. Do not let the older snapshot send the user back to login.
-  if (!authEventDuringInitialisation) {
-    if (window.location.hash.includes("type=recovery")) handleRecovery(result.data.session);
-    else if (result.data.session && result.data.session.user) showDashboard(result.data.session.user);
-    else showAuthView("sign-in");
-  }
 }
 
-let authInitialisationPromise = Promise.resolve();
-authInitialisationPromise = initialiseAuth();
+initialiseAuth();
 
 
 // Progressive Web App installation and lightweight shell caching.
