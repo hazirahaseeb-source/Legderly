@@ -519,23 +519,50 @@ async function loadAuditTrail() {
   const box=byId("audit-list");
   if (!supabaseClient || !currentUser) { box.textContent="Sign in to view audit activity."; return; }
   box.innerHTML='<p class="history-empty">Loading audit activity…</p>';
-  const result=await supabaseClient.from("transaction_audit").select("id,transaction_id,action,old_data,new_data,changed_at").order("changed_at",{ascending:false}).limit(100);
-  if (result.error) { box.textContent="Could not load the audit trail. Please refresh."; console.error("Audit trail:",result.error.message); return; }
+  const [ledgerResult,paymentResult]=await Promise.all([
+    supabaseClient.from("transaction_audit").select("id,transaction_id,action,old_data,new_data,changed_at").order("changed_at",{ascending:false}).limit(100),
+    supabaseClient.from("payment_audit_log").select("id,entity_table,entity_id,operation,old_data,new_data,actor_id,changed_at").order("changed_at",{ascending:false}).limit(200)
+  ]);
+  if(ledgerResult.error||paymentResult.error){
+    box.textContent="Could not load the full audit trail. Please refresh.";
+    console.error("Audit trail:",ledgerResult.error||paymentResult.error);return;
+  }
+  const items=[
+    ...(ledgerResult.data||[]).map(x=>({...x,source:"ledger"})),
+    ...(paymentResult.data||[]).map(x=>({...x,action:x.operation,source:"account",transaction_id:x.entity_id}))
+  ].sort((a,b)=>new Date(b.changed_at)-new Date(a.changed_at)).slice(0,200);
   box.replaceChildren();
-  if (!result.data.length) { box.textContent="No changes recorded yet. New activity will appear here."; return; }
-  result.data.forEach((item)=>{
-    const row=document.createElement("article"); row.className="audit-row";
-    const mark=document.createElement("span"); mark.className="audit-mark "+item.action.toLowerCase(); mark.append(iconSvg(item.action==="DELETE"?"x":item.action==="INSERT"?"plus":"receipt-text"));
-    const details=document.createElement("div"); details.className="audit-copy";
-    const title=document.createElement("strong");
+  if(!items.length){box.innerHTML='<p class="history-empty">No changes recorded yet. New account credits, payments and ledger entries will appear here.</p>';return;}
+  items.forEach(item=>{
     const snapshot=item.new_data||item.old_data||{};
-    title.textContent=(item.action==="INSERT"?"Created":item.action==="UPDATE"?"Updated":"Deleted")+" · "+(snapshot.description||"Ledger entry");
-    const sub=document.createElement("p"); const previous=item.old_data||{};
-    const changeNote=item.action==="UPDATE" && previous.amount!==undefined && snapshot.amount!==undefined && Number(previous.amount)!==Number(snapshot.amount)
-      ? " · "+money(previous.amount)+" → "+money(snapshot.amount) : "";
-    sub.textContent=(snapshot.type||"entry")+" · "+(snapshot.category||"Uncategorised")+" · "+(snapshot.amount!==undefined?money(snapshot.amount):"")+changeNote;
-    const time=document.createElement("time"); time.dateTime=item.changed_at; time.textContent=new Date(item.changed_at).toLocaleString();
-    details.append(title,sub); row.append(mark,details,time); box.append(row);
+    const previous=item.old_data||{};
+    const row=document.createElement("article");row.className="audit-row";
+    const mark=document.createElement("span");mark.className="audit-mark "+item.action.toLowerCase();
+    mark.append(iconSvg(item.action==="DELETE"?"x":item.action==="INSERT"?"plus":"receipt-text"));
+    const details=document.createElement("div");details.className="audit-copy";
+    const title=document.createElement("strong");
+    const verb=item.action==="INSERT"?"Created":item.action==="UPDATE"?"Updated":"Deleted";
+    if(item.source==="account"){
+      const isPayment=item.entity_table==="payment_records";
+      const entity=isPayment?"Payment":"Account credit";
+      const who=snapshot.contact_name||"Account transaction";
+      const amount=snapshot.amount??snapshot.amount_total;
+      title.textContent=verb+" · "+entity+" · "+who;
+      const summary=isPayment
+        ? "Payment "+(amount!==undefined?money(amount):"")+" · "+(snapshot.note||"Payment recorded")
+        : (snapshot.description||"Credit transaction")+" · "+(amount!==undefined?money(amount):"");
+      const sub=document.createElement("p");sub.textContent=summary;
+      const time=document.createElement("time");time.dateTime=item.changed_at;time.textContent=new Date(item.changed_at).toLocaleString();
+      const actor=document.createElement("small");actor.textContent=item.actor_id?"Recorded by account user":"System-recorded action";
+      details.append(title,sub,actor);row.append(mark,details,time);
+    }else{
+      title.textContent=verb+" · "+(snapshot.description||"Ledger entry");
+      const sub=document.createElement("p");const changeNote=item.action==="UPDATE"&&previous.amount!==undefined&&snapshot.amount!==undefined&&Number(previous.amount)!==Number(snapshot.amount)?" · "+money(previous.amount)+" → "+money(snapshot.amount):"";
+      sub.textContent=(snapshot.type||"entry")+" · "+(snapshot.category||"Uncategorised")+" · "+(snapshot.amount!==undefined?money(snapshot.amount):"")+changeNote;
+      const time=document.createElement("time");time.dateTime=item.changed_at;time.textContent=new Date(item.changed_at).toLocaleString();
+      details.append(title,sub);row.append(mark,details,time);
+    }
+    box.append(row);
   });
   hydrateIcons(box);
 }
