@@ -824,7 +824,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && byId("sidebar").classList.contains("open")) setSidebarOpen(false);
 });
 function activateMobileView(view) {
-  const validViews = ["home", "records", "reports", "more", "accounts"];
+  const validViews = ["home", "records", "reports", "audit", "more", "accounts"];
   if (!validViews.includes(view)) return;
   const sections = document.querySelectorAll("[data-mobile-view]");
   sections.forEach((section) => {
@@ -838,14 +838,14 @@ function activateMobileView(view) {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  const titles = {home:"Financial overview",records:"Records",reports:"Reports",more:"More",accounts:"Accounts"};
+  const titles = {home:"Financial overview",records:"Records",reports:"Reports",audit:"Audit trail",more:"More",accounts:"Accounts"};
   const crumb = document.querySelector(".crumbs strong");
   if (crumb) crumb.textContent = titles[view];
   // Reset immediately. Avoid smooth-scroll animation delaying the next tap.
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
   if (view === "reports") renderReport();
-  if (view === "more" && currentUser) loadAuditTrail();
+  if (view === "audit" && currentUser) loadAuditTrail();
   if (view === "accounts" && currentUser) loadContactsLedger();
 }
 document.querySelectorAll("[data-mobile-nav]").forEach((button) => {
@@ -855,8 +855,9 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
   button.addEventListener("click", () => {
     const destination = button.dataset.scroll;
     if (window.matchMedia("(max-width: 760px)").matches) {
-      const view = destination === "overview" ? "home" : destination === "ledger" ? "records" : destination === "accounts" ? "accounts" : destination === "reports" ? "reports" : "more";
+      const view = destination === "overview" ? "home" : destination === "ledger" ? "records" : destination === "accounts" ? "accounts" : destination === "reports" ? "reports" : destination === "audit" ? "audit" : "more";
       activateMobileView(view);
+      if (destination === "audit" && currentUser) loadAuditTrail();
       setSidebarOpen(false);
     } else {
       const view = destination === "overview" ? "home"
@@ -875,7 +876,7 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
         if (active) item.setAttribute("aria-current", "page");
         else item.removeAttribute("aria-current");
       });
-      const titles = {home:"Financial overview",records:"Ledger",accounts:"Accounts",reports:destination === "audit" ? "Audit trail" : "Reports",more:"Reminders"};
+      const titles = {home:"Financial overview",records:"Ledger",accounts:"Accounts",reports:"Reports",audit:"Audit trail",more:"Reminders"};
       const crumb = document.querySelector(".crumbs strong");
       if (crumb) crumb.textContent = titles[view];
       if (destination === "audit") byId("audit").scrollIntoView({behavior:"auto",block:"start"}); else document.querySelector(".content")?.scrollTo({top:0,behavior:"auto"});
