@@ -1219,8 +1219,7 @@ async function loadContactsLedger(){
  ]);
  if(b.error||c.error||o.error||p.error){console.error("Contacts & ledgers could not load:",b.error||c.error||o.error||p.error);byId("contacts-list").innerHTML='<p class="history-empty">Could not load contacts. Please refresh and try again.</p>';return;}
  ledgerBusinessId=b.data?.id||null;ledgerContacts=c.data||[];paymentObligations=o.data||[];ledgerPayments=p.data||[];
- 
- renderContactsLedger();
+  renderContactsLedger();updateDailyCashFigures();
 }
 byId("contact-search").addEventListener("input",renderContactsLedger);
 byId("contact-filter").addEventListener("change",renderContactsLedger);
