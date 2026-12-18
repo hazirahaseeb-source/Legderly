@@ -160,19 +160,19 @@
         </div>
         <div class="mobile-view" data-mobile-view="accounts" aria-label="Accounts view">
           <section class="panel contacts-ledger-panel" id="accounts">
-            <div class="panel-heading"><div><p class="panel-kicker">CUSTOMERS & SUPPLIERS</p><h2>Accounts</h2><p class="muted">Customers and suppliers, their balances and payment history.</p></div></div>
+            <div class="panel-heading"><div><p class="panel-kicker">CUSTOMERS & SUPPLIERS</p><h2>Accounts</h2><p class="muted">One account per customer or supplier, with a running balance and payment history.</p></div></div>
             <div class="contacts-toolbar">
-              <input id="contact-search" type="search" placeholder="Search contacts..." aria-label="Search contacts">
-              <select id="contact-filter" aria-label="Filter contacts"><option value="active">Active contacts</option><option value="archived">Archived contacts</option><option value="all">All contacts</option></select>
+              <input id="contact-search" type="search" placeholder="Search accounts..." aria-label="Search accounts">
+              <select id="contact-filter" aria-label="Filter contacts"><option value="active">Active accounts</option><option value="archived">Archived accounts</option><option value="all">All accounts</option></select>
             </div>
             <div class="contacts-layout" id="contacts-layout">
               <div class="contacts-list-column">
                 <div id="contacts-list" class="contacts-list"><p class="history-empty">Loading contacts...</p></div>
                 <form id="contact-form" class="contact-create-form">
-                  <h3>Add a contact</h3>
+                  <h3>Add an account</h3>
                   <label>Name<input name="name" required maxlength="120" placeholder="Customer or supplier name"></label>
                   <label>Relationship<select name="kind"><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select></label>
-                  <button class="primary-button full" type="submit">Create contact</button>
+                  <button class="primary-button full" type="submit">Create account</button>
                 </form>
               </div>
               <div class="contact-detail" id="contact-detail"><p class="history-empty">Choose a contact to view their ledger.</p></div>
