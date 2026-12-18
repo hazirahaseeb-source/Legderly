@@ -1135,7 +1135,8 @@ async function initialiseReminders(){
  else await supabaseClient.from("reminder_preferences").upsert({user_id:currentUser.id,...reminderPrefs});
  paymentObligations=o.data||[];reminderNotifications=(n.data||[]).filter(x=>!String(x.notification_type||"").startsWith("payment_"));await refreshLedgerlyPushStatus();
  byId("daily-reminders-enabled").checked=reminderPrefs.daily_enabled;
- byId("payment-reminders-enabled").checked=reminderPrefs.payment_enabled;
+ const paymentRemindersToggle=byId("payment-reminders-enabled");
+ if(paymentRemindersToggle)paymentRemindersToggle.checked=reminderPrefs.payment_enabled;
  byId("daily-reminder-time").value=String(reminderPrefs.daily_time||"19:00").slice(0,5);
  await generateDueReminders();renderReminderCentre();
 }
