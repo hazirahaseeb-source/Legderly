@@ -59,6 +59,7 @@
         <nav class="sidebar-nav" aria-label="Primary navigation">
           <button class="nav-item active" data-scroll="overview" type="button"><span class="nav-icon" data-icon="layout-dashboard"></span> Overview</button>
           <button class="nav-item" data-scroll="ledger" type="button"><span class="nav-icon" data-icon="book-open"></span> Ledger</button>
+          <button class="nav-item" data-scroll="accounts" type="button"><span class="nav-icon" data-icon="wallet"></span> Accounts</button>
           <button class="nav-item" data-scroll="reports" type="button"><span class="nav-icon" data-icon="chart-no-axes-combined"></span> Reports</button>
           <button class="nav-item" data-scroll="audit" type="button"><span class="nav-icon" data-icon="clipboard-list"></span> Audit trail</button>
           <button class="nav-item" data-scroll="reminders" type="button"><span class="nav-icon" data-icon="bell"></span> Reminders</button>
@@ -109,7 +110,7 @@
           <section class="panel daily-panel">
             <div class="panel-heading"><div><p class="panel-kicker">TODAY</p><h2>Daily position</h2><p class="muted" id="today-date">Today's entries</p></div></div>
             <div class="daily-result"><span>NET RESULT</span><strong id="summary-profit">$0.00</strong><p id="daily-status">No activity recorded today</p></div>
-            <dl class="daily-figures"><div><dt>Sales</dt><dd id="summary-sales">$0.00</dd></div><div><dt>Expenses</dt><dd id="summary-expenses">$0.00</dd></div></dl>
+            <dl class="daily-figures"><div><dt>Sales</dt><dd id="summary-sales">$0.00</dd></div><div><dt>Customer payments collected</dt><dd id="summary-credit-collected">$0.00</dd></div><div><dt>Cash received today</dt><dd id="summary-cash-received">$0.00</dd></div><div><dt>Expenses</dt><dd id="summary-expenses">$0.00</dd></div><div><dt>Supplier payments</dt><dd id="summary-supplier-paid">$0.00</dd></div></dl>
             <button class="secondary-button full-width" id="record-sales" type="button">Post or update today’s sales</button>
           </section>
         </div>
@@ -153,8 +154,13 @@
             <div class="push-controls"><div><strong>Device notifications</strong><small id="push-status">Optional alerts on this phone or desktop.</small></div><button class="secondary-button compact-action" id="enable-push" type="button">Enable device alerts</button></div>
             <div class="reminder-setting-actions"><button class="secondary-button compact-action" id="test-reminder-sound" type="button">Test sound</button><button class="secondary-button compact-action" id="save-reminder-settings" type="button">Save preferences</button></div>
           </div>
+
+          <div class="notification-centre-teaser contacts-notification-link"><div class="panel-subheading"><h3>Notification centre</h3><p class="muted">Your reminders stay together in one quiet, organised place.</p></div><button class="secondary-button compact-action" id="open-notification-centre" type="button">Open notification centre</button></div>
+        </section>
+        </div>
+        <div class="mobile-view" data-mobile-view="accounts" aria-label="Accounts view">
           <section class="panel contacts-ledger-panel" id="contacts-ledger">
-            <div class="panel-heading"><div><p class="panel-kicker">CUSTOMERS & SUPPLIERS</p><h2>Contacts & ledgers</h2><p class="muted">One profile per person or business, with every credit and payment kept in its own history.</p></div></div>
+            <div class="panel-heading"><div><p class="panel-kicker">CUSTOMERS & SUPPLIERS</p><h2>Accounts</h2><p class="muted">Customers and suppliers, their balances and payment history.</p></div></div>
             <div class="contacts-toolbar">
               <input id="contact-search" type="search" placeholder="Search contacts..." aria-label="Search contacts">
               <select id="contact-filter" aria-label="Filter contacts"><option value="active">Active contacts</option><option value="archived">Archived contacts</option><option value="all">All contacts</option></select>
@@ -172,10 +178,8 @@
               <div class="contact-detail" id="contact-detail"><p class="history-empty">Choose a contact to view their ledger.</p></div>
             </div>
           </section>
-          <div class="notification-centre-teaser contacts-notification-link"><div class="panel-subheading"><h3>Notification centre</h3><p class="muted">Your reminders stay together in one quiet, organised place.</p></div><button class="secondary-button compact-action" id="open-notification-centre" type="button">Open notification centre</button></div>
-        </section>
-        <footer>Ledgerly <span>•</span> Private records, clear decisions.</footer>
         </div>
+        <footer>Ledgerly <span>•</span> Private records, clear decisions.</footer>
       </section>
     </main>
   </div>
