@@ -548,16 +548,52 @@ footer{padding:12px 0}
     background: linear-gradient(145deg, rgba(23,36,59,.97), rgba(31,75,66,.96));
     box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
   }
-  .report-metrics article, .reminder-settings {
-    background: rgba(237,245,240,.66);
-    border-color: rgba(255,255,255,.8);
-    backdrop-filter: blur(12px);
+  body:not(.dark-mode) .report-metrics article,
+  body:not(.dark-mode) .reminder-settings,
+  body:not(.dark-mode) .notification-centre-teaser {
+    background: rgba(255,255,255,.48);
+    border: 1px solid rgba(255,255,255,.76);
+    box-shadow: 0 10px 28px rgba(23,36,59,.055), inset 0 1px 0 rgba(255,255,255,.62);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
   }
-  .obligation-card, .notification-card {
-    background: rgba(255,255,255,.66);
-    border-color: rgba(255,255,255,.85);
-    box-shadow: 0 5px 16px rgba(23,36,59,.035);
-    backdrop-filter: blur(14px);
+  body:not(.dark-mode) .report-filters input,
+  body:not(.dark-mode) .reminder-time-setting input,
+  body:not(.dark-mode) .obligation-form input,
+  body:not(.dark-mode) .obligation-form select,
+  body:not(.dark-mode) .contacts-toolbar input,
+  body:not(.dark-mode) .contacts-toolbar select,
+  body:not(.dark-mode) .contact-create-form input,
+  body:not(.dark-mode) .contact-create-form select,
+  body:not(.dark-mode) .contact-detail input,
+  body:not(.dark-mode) .contact-detail select {
+    color: var(--ink);
+    background: rgba(255,255,255,.42);
+    border: 1px solid rgba(255,255,255,.78);
+    box-shadow: inset 0 1px 2px rgba(23,36,59,.035), 0 4px 12px rgba(23,36,59,.025);
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+  }
+  body:not(.dark-mode) .report-filters input:focus,
+  body:not(.dark-mode) .reminder-time-setting input:focus,
+  body:not(.dark-mode) .obligation-form input:focus,
+  body:not(.dark-mode) .obligation-form select:focus,
+  body:not(.dark-mode) .contacts-toolbar input:focus,
+  body:not(.dark-mode) .contacts-toolbar select:focus,
+  body:not(.dark-mode) .contact-create-form input:focus,
+  body:not(.dark-mode) .contact-create-form select:focus,
+  body:not(.dark-mode) .contact-detail input:focus,
+  body:not(.dark-mode) .contact-detail select:focus {
+    border-color: rgba(22,133,104,.42);
+    box-shadow: 0 0 0 3px rgba(22,133,104,.09), inset 0 1px 2px rgba(23,36,59,.025);
+  }
+  body:not(.dark-mode) .obligation-card,
+  body:not(.dark-mode) .notification-card {
+    background: rgba(255,255,255,.46);
+    border-color: rgba(255,255,255,.78);
+    box-shadow: 0 8px 22px rgba(23,36,59,.045), inset 0 1px 0 rgba(255,255,255,.58);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
     transition: transform .2s var(--motion-standard), box-shadow .2s var(--motion-standard), border-color .2s ease;
   }
   .obligation-card:hover, .notification-card:hover {
