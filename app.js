@@ -859,12 +859,30 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
       activateMobileView(view);
       setSidebarOpen(false);
     } else {
-      const target = byId(destination);
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-      document.querySelectorAll("[data-scroll]").forEach((item) => item.classList.toggle("active", item === button));
+      const view = destination === "overview" ? "home"
+        : destination === "ledger" ? "records"
+        : destination === "accounts" ? "accounts"
+        : destination === "reports" || destination === "audit" ? "reports"
+        : "more";
+      document.querySelectorAll("[data-mobile-view]").forEach((section) => {
+        const active = section.dataset.mobileView === view;
+        section.classList.toggle("is-active", active);
+        section.hidden = !active;
+      });
+      document.querySelectorAll("[data-scroll]").forEach((item) => {
+        const active = item === button;
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+      const titles = {home:"Financial overview",records:"Ledger",accounts:"Accounts",reports:destination === "audit" ? "Audit trail" : "Reports",more:"Reminders"};
+      const crumb = document.querySelector(".crumbs strong");
+      if (crumb) crumb.textContent = titles[view];
+      byId("content")?.scrollTo({top:0,behavior:"auto"});
       setSidebarOpen(false);
       if (destination === "audit") loadAuditTrail();
       if (destination === "reports") renderReport();
+      if (destination === "accounts") loadContactsLedger();
     }
   });
 });
