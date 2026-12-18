@@ -218,6 +218,7 @@ async function syncFromSupabase() {
   save();
   render();
   initialiseReminders();
+  loadContactsLedger();
 }
 
 async function upsertSupabase(entry) {
@@ -1176,24 +1177,61 @@ byId("notification-centre-backdrop").addEventListener("click",e=>{if(e.target===
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!byId("notification-centre-backdrop").hidden)closeNotificationCentre();});
 byId("mark-notifications-read").addEventListener("click",async()=>{const ids=reminderNotifications.filter(n=>!n.read_at&&!n.dismissed_at).map(n=>n.id);if(!ids.length)return;const stamp=new Date().toISOString();const {error}=await supabaseClient.from("notifications").update({read_at:stamp}).in("id",ids).eq("user_id",currentUser.id);if(error){alert(error.message);return;}reminderNotifications=reminderNotifications.map(n=>ids.includes(n.id)?{...n,read_at:stamp}:n);renderReminderCentre();});
 
-byId("obligation-form").addEventListener("submit",async e=>{
- e.preventDefault();const d=new FormData(e.currentTarget),row={user_id:currentUser.id,direction:d.get("direction"),contact_name:String(d.get("contact_name")).trim(),description:String(d.get("description")).trim(),amount_total:Number(d.get("amount_total")),due_date:d.get("due_date")};
+
+let ledgerContacts=[], ledgerBusinessId=null, selectedLedgerContactId=null, ledgerPayments=[];
+const ledgerEsc=safeReminderText;
+function ledgerBalance(contactId){
+ return paymentObligations.filter(o=>o.contact_id===contactId&&o.status!=="cancelled").reduce((sum,o)=>sum+(o.direction==="receivable"?1:-1)*(Number(o.amount_total)-Number(o.amount_paid)),0);
+}
+function renderContactsLedger(){
+ const search=(byId("contact-search")?.value||"").trim().toLowerCase(),filter=byId("contact-filter")?.value||"active";
+ const shown=ledgerContacts.filter(c=>(filter==="all"||(filter==="archived"?!!c.archived_at:!c.archived_at))&&c.name.toLowerCase().includes(search));
+ byId("contacts-list").innerHTML=shown.length?shown.map(c=>'<button type="button" class="contact-list-item '+(c.id===selectedLedgerContactId?'selected':'')+'" data-contact-select="'+c.id+'"><span><strong>'+ledgerEsc(c.name)+'</strong><small>'+ledgerEsc(c.kind)+' · '+(c.archived_at?'Archived':'Active')+'</small></span><b>'+money(Math.abs(ledgerBalance(c.id)))+'</b></button>').join(""):'<p class="history-empty">No matching contacts. Add one below.</p>';
+ const c=ledgerContacts.find(x=>x.id===selectedLedgerContactId);
+ if(!c){byId("contact-detail").innerHTML='<p class="history-empty">Choose a contact to view their ledger.</p>';return;}
+ const entries=paymentObligations.filter(o=>o.contact_id===c.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+ const balance=ledgerBalance(c.id);
+ byId("contact-detail").innerHTML='<div class="contact-detail-heading"><div><p class="panel-kicker">'+ledgerEsc(c.kind.toUpperCase())+'</p><h3>'+ledgerEsc(c.name)+'</h3><p class="muted">'+(c.archived_at?'Archived contact':'Active contact')+'</p></div><button type="button" class="secondary-button compact-action" data-contact-archive="'+c.id+'">'+(c.archived_at?'Reactivate':'Archive')+'</button></div><div class="contact-balance"><span>Net outstanding</span><strong>'+money(Math.abs(balance))+'</strong><small>'+(balance>0?'Customer owes you':balance<0?'You owe supplier':'Settled')+'</small></div><form id="contact-obligation-form" class="obligation-form"><h4>Record a new credit</h4><label>Type<select name="direction"><option value="receivable">Customer owes me</option><option value="payable">I owe supplier</option></select></label><label>Description<input name="description" required maxlength="160" placeholder="e.g. Stock invoice"></label><div class="form-row"><label>Amount<input name="amount_total" type="number" min="0.01" step="0.01" required></label><label>Due date<input name="due_date" type="date" required></label></div><button class="primary-button full" type="submit">Add ledger entry</button></form><h4 class="ledger-history-title">Transaction history</h4>'+ (entries.length?entries.map(o=>{const paid=Number(o.amount_paid),due=Number(o.amount_total)-paid;return '<article class="ledger-entry"><div class="ledger-entry-top"><strong>'+ledgerEsc(o.description)+'</strong><span class="status-pill '+(o.status==="paid"?"paid":"")+'">'+ledgerEsc(o.status)+'</span></div><p>'+(o.direction==="receivable"?"Customer credit":"Supplier payable")+' · Due '+ledgerEsc(o.due_date)+'</p><div class="ledger-entry-amount"><span>Total '+money(Number(o.amount_total))+'</span><span>Paid '+money(paid)+'</span><strong>Open '+money(due)+'</strong></div>'+(due>0&&o.status!=="cancelled"?'<button type="button" class="secondary-button compact-action" data-ledger-payment="'+o.id+'">Record payment</button>':'')+'<div class="ledger-payment-history">'+ledgerPayments.filter(p=>p.obligation_id===o.id).map(p=>'<small>Payment '+money(Number(p.amount))+' · '+ledgerEsc(p.paid_at)+'</small>').join("")+'</div></article>';}).join(""):'<p class="history-empty">No ledger entries yet.</p>')+'<button type="button" class="text-button contact-delete-button" data-contact-delete="'+c.id+'">Delete empty profile</button>';
+}
+async function loadContactsLedger(){
+ if(!supabaseClient||!currentUser)return;
+ const [b,c,o,p]=await Promise.all([
+  supabaseClient.from("businesses").select("id").eq("owner_id",currentUser.id).maybeSingle(),
+  supabaseClient.from("contacts").select("*").order("name"),
+  supabaseClient.from("payment_obligations").select("*").eq("user_id",currentUser.id).order("due_date"),
+  supabaseClient.from("payment_records").select("*").eq("user_id",currentUser.id).order("paid_at",{ascending:false})
+ ]);
+ if(b.error||c.error||o.error||p.error){console.error("Contacts & ledgers could not load:",b.error||c.error||o.error||p.error);byId("contacts-list").innerHTML='<p class="history-empty">Could not load contacts. Please refresh and try again.</p>';return;}
+ ledgerBusinessId=b.data?.id||null;ledgerContacts=c.data||[];paymentObligations=o.data||[];ledgerPayments=p.data||[];
+ if(!selectedLedgerContactId&&ledgerContacts.length)selectedLedgerContactId=ledgerContacts.find(x=>!x.archived_at)?.id||ledgerContacts[0].id;
+ renderContactsLedger();
+}
+byId("contact-search").addEventListener("input",renderContactsLedger);
+byId("contact-filter").addEventListener("change",renderContactsLedger);
+byId("contacts-list").addEventListener("click",e=>{const b=e.target.closest("[data-contact-select]");if(!b)return;selectedLedgerContactId=b.dataset.contactSelect;renderContactsLedger();});
+byId("contact-form").addEventListener("submit",async e=>{
+ e.preventDefault();if(!ledgerBusinessId){alert("Your business profile could not be found.");return;}
+ const d=new FormData(e.currentTarget),name=String(d.get("name")).trim();
+ const existing=ledgerContacts.find(c=>c.name.toLowerCase()===name.toLowerCase());
+ if(existing){alert("This contact already exists. Select the existing profile instead.");selectedLedgerContactId=existing.id;renderContactsLedger();return;}
+ const {data,error}=await supabaseClient.from("contacts").insert({business_id:ledgerBusinessId,name,kind:d.get("kind")}).select().single();
+ if(error){alert(error.message);return;}ledgerContacts.push(data);selectedLedgerContactId=data.id;e.currentTarget.reset();renderContactsLedger();
+});
+byId("contact-detail").addEventListener("submit",async e=>{
+ if(e.target.id!=="contact-obligation-form")return;e.preventDefault();
+ const c=ledgerContacts.find(x=>x.id===selectedLedgerContactId);if(!c)return;
+ const d=new FormData(e.target),direction=d.get("direction"),row={user_id:currentUser.id,contact_id:c.id,direction,contact_name:c.name,description:String(d.get("description")).trim(),amount_total:Number(d.get("amount_total")),due_date:d.get("due_date")};
  const {data,error}=await supabaseClient.from("payment_obligations").insert(row).select().single();
- if(error){alert(error.message);return;}paymentObligations.push(data);e.currentTarget.reset();await generateDueReminders();renderReminderCentre();
+ if(error){alert(error.message);return;}paymentObligations.push(data);renderContactsLedger();
 });
-byId("obligation-list").addEventListener("click",async e=>{
- const pay=e.target.closest("[data-payment]"),cancel=e.target.closest("[data-obligation-delete]");
- if(pay){const item=paymentObligations.find(x=>x.id===pay.dataset.payment),amount=Number(prompt("Payment amount. Outstanding: "+money(Number(item.amount_total)-Number(item.amount_paid))));
-  if(!Number.isFinite(amount)||amount<=0)return;if(amount>Number(item.amount_total)-Number(item.amount_paid)){alert("Amount exceeds the outstanding balance.");return;}
-  const {error}=await supabaseClient.from("payment_records").insert({user_id:currentUser.id,obligation_id:item.id,amount,paid_at:reminderToday()});
-  if(error){alert(error.message);return;}const fresh=await supabaseClient.from("payment_obligations").select("*").eq("user_id",currentUser.id).order("due_date");paymentObligations=fresh.data||[];
-  const updated=paymentObligations.find(x=>x.id===item.id);if(updated?.status==="paid")await supabaseClient.from("notifications").update({completed_at:new Date().toISOString(),read_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("obligation_id",item.id);
-  byId("reminder-sound-enabled").checked=localStorage.getItem(soundPreferenceKey)!=="false";
-  await generateDueReminders();renderReminderCentre();
-  window.setInterval(()=>{if(currentUser&&!document.hidden)generateDueReminders();},30000);
- }
- if(cancel&&confirm("Cancel this payment obligation?")){const {error}=await supabaseClient.from("payment_obligations").update({status:"cancelled"}).eq("id",cancel.dataset.obligationDelete).eq("user_id",currentUser.id);if(error){alert(error.message);return;}paymentObligations=paymentObligations.map(x=>x.id===cancel.dataset.obligationDelete?{...x,status:"cancelled"}:x);renderReminderCentre();}
+byId("contact-detail").addEventListener("click",async e=>{
+ const pay=e.target.closest("[data-ledger-payment]"),archive=e.target.closest("[data-contact-archive]"),del=e.target.closest("[data-contact-delete]");
+ if(pay){const item=paymentObligations.find(x=>x.id===pay.dataset.ledgerPayment),outstanding=Number(item.amount_total)-Number(item.amount_paid),amount=Number(prompt("Payment amount. Outstanding: "+money(outstanding)));if(!Number.isFinite(amount)||amount<=0)return;if(amount>outstanding){alert("Amount exceeds the outstanding balance.");return;}
+  const {error}=await supabaseClient.from("payment_records").insert({user_id:currentUser.id,obligation_id:item.id,amount,paid_at:reminderToday()});if(error){alert(error.message);return;}await loadContactsLedger();return;}
+ if(archive){const c=ledgerContacts.find(x=>x.id===archive.dataset.contactArchive),archived=!!c.archived_at,patch={archived_at:archived?null:new Date().toISOString()};const {error}=await supabaseClient.from("contacts").update(patch).eq("id",c.id).eq("business_id",ledgerBusinessId);if(error){alert(error.message);return;}ledgerContacts=ledgerContacts.map(x=>x.id===c.id?{...x,...patch}:x);renderContactsLedger();return;}
+ if(del){const c=ledgerContacts.find(x=>x.id===del.dataset.contactDelete),hasHistory=paymentObligations.some(o=>o.contact_id===c.id);if(hasHistory){alert("This profile has financial history. Archive it instead so its records remain intact.");return;}if(!confirm("Permanently delete this empty contact profile?"))return;const {error}=await supabaseClient.from("contacts").delete().eq("id",c.id).eq("business_id",ledgerBusinessId);if(error){alert(error.message);return;}ledgerContacts=ledgerContacts.filter(x=>x.id!==c.id);selectedLedgerContactId=null;renderContactsLedger();}
 });
+
 async function dismissLedgerlyNotification(id){
  const dismissedAt=new Date().toISOString();
  const {error}=await supabaseClient.from("notifications").update({dismissed_at:dismissedAt}).eq("id",id).eq("user_id",currentUser.id);
