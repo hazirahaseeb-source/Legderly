@@ -863,7 +863,8 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
       const view = destination === "overview" ? "home"
         : destination === "ledger" ? "records"
         : destination === "accounts" ? "accounts"
-        : destination === "reports" || destination === "audit" ? "reports"
+        : destination === "reports" ? "reports"
+        : destination === "audit" ? "audit"
         : "more";
       document.querySelectorAll("[data-mobile-view]").forEach((section) => {
         const active = section.dataset.mobileView === view;
@@ -879,7 +880,7 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
       const titles = {home:"Financial overview",records:"Ledger",accounts:"Accounts",reports:"Reports",audit:"Audit trail",more:"Reminders"};
       const crumb = document.querySelector(".crumbs strong");
       if (crumb) crumb.textContent = titles[view];
-      if (destination === "audit") byId("audit").scrollIntoView({behavior:"auto",block:"start"}); else document.querySelector(".content")?.scrollTo({top:0,behavior:"auto"});
+      document.querySelector(".content")?.scrollTo({top:0,behavior:"auto"});
       setSidebarOpen(false);
       if (destination === "audit") loadAuditTrail();
       if (destination === "reports") renderReport();
