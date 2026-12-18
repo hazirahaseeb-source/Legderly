@@ -1049,6 +1049,27 @@ footer{padding:12px 0}
     background: transparent;
   }
 
+  /* Desktop-only atmospheric backdrop. The glass panels need real colour and
+     detail behind them to refract; keep this layer behind all page content. */
+  #app-shell .main-content::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 460px 340px at 76% 17%, rgba(50, 153, 116, .30), transparent 72%),
+      radial-gradient(ellipse 540px 430px at 18% 77%, rgba(91, 132, 183, .25), transparent 74%),
+      radial-gradient(ellipse 340px 280px at 92% 84%, rgba(211, 178, 126, .18), transparent 74%),
+      repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 1px, transparent 1px 5px);
+  }
+
+  #app-shell .topbar,
+  #app-shell .content {
+    position: relative;
+    z-index: 1;
+  }
+
   #app-shell .topbar {
     position: relative;
     z-index: 12;
