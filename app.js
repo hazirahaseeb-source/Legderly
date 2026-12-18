@@ -583,6 +583,7 @@ function render() {
     byId("insight-copy").textContent = "Keep adding entries as they happen for an accurate period result.";
   }
 
+  updateDailyCashFigures();
   renderCategories(list, period.expenses);
   renderTable(list);
   renderHistory(list);
@@ -796,7 +797,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && byId("sidebar").classList.contains("open")) setSidebarOpen(false);
 });
 function activateMobileView(view) {
-  const validViews = ["home", "records", "reports", "more"];
+  const validViews = ["home", "records", "reports", "more", "accounts"];
   if (!validViews.includes(view)) return;
   const sections = document.querySelectorAll("[data-mobile-view]");
   sections.forEach((section) => {
@@ -810,7 +811,7 @@ function activateMobileView(view) {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  const titles = {home:"Financial overview",records:"Records",reports:"Reports",more:"More"};
+  const titles = {home:"Financial overview",records:"Records",reports:"Reports",more:"More",accounts:"Accounts"};
   const crumb = document.querySelector(".crumbs strong");
   if (crumb) crumb.textContent = titles[view];
   // Reset immediately. Avoid smooth-scroll animation delaying the next tap.
@@ -818,6 +819,7 @@ function activateMobileView(view) {
   document.body.scrollTop = 0;
   if (view === "reports") renderReport();
   if (view === "more" && currentUser) loadAuditTrail();
+  if (view === "accounts" && currentUser) loadContactsLedger();
 }
 document.querySelectorAll("[data-mobile-nav]").forEach((button) => {
   button.addEventListener("click", () => activateMobileView(button.dataset.mobileNav));
@@ -826,7 +828,7 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
   button.addEventListener("click", () => {
     const destination = button.dataset.scroll;
     if (window.matchMedia("(max-width: 760px)").matches) {
-      const view = destination === "overview" ? "home" : destination === "ledger" ? "records" : destination === "reports" ? "reports" : "more";
+      const view = destination === "overview" ? "home" : destination === "ledger" ? "records" : destination === "accounts" ? "accounts" : destination === "reports" ? "reports" : "more";
       activateMobileView(view);
       setSidebarOpen(false);
     } else {
@@ -1179,18 +1181,33 @@ byId("mark-notifications-read").addEventListener("click",async()=>{const ids=rem
 
 let ledgerContacts=[], ledgerBusinessId=null, selectedLedgerContactId=null, ledgerPayments=[];
 const ledgerEsc=safeReminderText;
+function updateDailyCashFigures(){
+ const todayPayments=ledgerPayments.filter(p=>p.paid_at===today);
+ const collected=todayPayments.reduce((sum,p)=>{const o=paymentObligations.find(x=>x.id===p.obligation_id);return sum+(o&&o.direction==="receivable"?Number(p.amount):0);},0);
+ const supplierPaid=todayPayments.reduce((sum,p)=>{const o=paymentObligations.find(x=>x.id===p.obligation_id);return sum+(o&&o.direction==="payable"?Number(p.amount):0);},0);
+ const sales=totals(transactions.filter(x=>x.date===today)).sales;
+ if(byId("summary-credit-collected"))byId("summary-credit-collected").textContent=money(collected);
+ if(byId("summary-cash-received"))byId("summary-cash-received").textContent=money(sales+collected);
+ if(byId("summary-supplier-paid"))byId("summary-supplier-paid").textContent=money(supplierPaid);
+}
 function ledgerBalance(contactId){
  return paymentObligations.filter(o=>o.contact_id===contactId&&o.status!=="cancelled").reduce((sum,o)=>sum+(o.direction==="receivable"?1:-1)*(Number(o.amount_total)-Number(o.amount_paid)),0);
 }
 function renderContactsLedger(){
  const search=(byId("contact-search")?.value||"").trim().toLowerCase(),filter=byId("contact-filter")?.value||"active";
  const shown=ledgerContacts.filter(c=>(filter==="all"||(filter==="archived"?!!c.archived_at:!c.archived_at))&&c.name.toLowerCase().includes(search));
- byId("contacts-list").innerHTML=shown.length?shown.map(c=>'<button type="button" class="contact-list-item '+(c.id===selectedLedgerContactId?'selected':'')+'" data-contact-select="'+c.id+'"><span><strong>'+ledgerEsc(c.name)+'</strong><small>'+ledgerEsc(c.kind)+' · '+(c.archived_at?'Archived':'Active')+'</small></span><b>'+money(Math.abs(ledgerBalance(c.id)))+'</b></button>').join(""):'<p class="history-empty">No matching contacts. Add one below.</p>';
+ byId("contacts-list").innerHTML=shown.length?shown.map(c=>'<button type="button" class="contact-list-item '+(c.id===selectedLedgerContactId?'selected':'')+'" data-contact-select="'+c.id+'"><span><strong>'+ledgerEsc(c.name)+'</strong><small>'+ledgerEsc(c.kind)+' · '+(c.archived_at?'Archived':'Active')+'</small></span><b>'+money(Math.abs(ledgerBalance(c.id)))+'</b></button>').join(""):'<p class="history-empty">No matching accounts. Add one below.</p>';
  const c=ledgerContacts.find(x=>x.id===selectedLedgerContactId);
- if(!c){byId("contact-detail").innerHTML='<p class="history-empty">Choose a contact to view their ledger.</p>';return;}
+ if(!c){byId("contact-detail").innerHTML='<div class="account-empty"><span data-icon="users"></span><strong>Select an account</strong><p>Choose a customer or supplier to view their balance and transactions.</p></div>';hydrateIcons(byId("contact-detail"));return;}
  const entries=paymentObligations.filter(o=>o.contact_id===c.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
  const balance=ledgerBalance(c.id);
- byId("contact-detail").innerHTML='<div class="contact-detail-heading"><div><p class="panel-kicker">'+ledgerEsc(c.kind.toUpperCase())+'</p><h3>'+ledgerEsc(c.name)+'</h3><p class="muted">'+(c.archived_at?'Archived contact':'Active contact')+'</p></div><button type="button" class="secondary-button compact-action" data-contact-archive="'+c.id+'">'+(c.archived_at?'Reactivate':'Archive')+'</button></div><div class="contact-balance"><span>Net outstanding</span><strong>'+money(Math.abs(balance))+'</strong><small>'+(balance>0?'Customer owes you':balance<0?'You owe supplier':'Settled')+'</small></div><form id="contact-obligation-form" class="obligation-form"><h4>Record a new credit</h4><label>Type<select name="direction"><option value="receivable">Customer owes me</option><option value="payable">I owe supplier</option></select></label><label>Description<input name="description" required maxlength="160" placeholder="e.g. Stock invoice"></label><div class="form-row"><label>Amount<input name="amount_total" type="number" min="0.01" step="0.01" required></label><label>Due date<input name="due_date" type="date" required></label></div><button class="primary-button full" type="submit">Add ledger entry</button></form><h4 class="ledger-history-title">Transaction history</h4>'+ (entries.length?entries.map(o=>{const paid=Number(o.amount_paid),due=Number(o.amount_total)-paid;return '<article class="ledger-entry"><div class="ledger-entry-top"><strong>'+ledgerEsc(o.description)+'</strong><span class="status-pill '+(o.status==="paid"?"paid":"")+'">'+ledgerEsc(o.status)+'</span></div><p>'+(o.direction==="receivable"?"Customer credit":"Supplier payable")+' · Due '+ledgerEsc(o.due_date)+'</p><div class="ledger-entry-amount"><span>Total '+money(Number(o.amount_total))+'</span><span>Paid '+money(paid)+'</span><strong>Open '+money(due)+'</strong></div>'+(due>0&&o.status!=="cancelled"?'<button type="button" class="secondary-button compact-action" data-ledger-payment="'+o.id+'">Record payment</button>':'')+'<div class="ledger-payment-history">'+ledgerPayments.filter(p=>p.obligation_id===o.id).map(p=>'<small>Payment '+money(Number(p.amount))+' · '+ledgerEsc(p.paid_at)+'</small>').join("")+'</div></article>';}).join(""):'<p class="history-empty">No ledger entries yet.</p>')+'<button type="button" class="text-button contact-delete-button" data-contact-delete="'+c.id+'">Delete empty profile</button>';
+ const entryRows=entries.length?entries.map(o=>{
+  const paid=Number(o.amount_paid),due=Number(o.amount_total)-paid;
+  const payments=ledgerPayments.filter(p=>p.obligation_id===o.id);
+  return '<details class="ledger-entry-compact"><summary><span class="ledger-entry-summary-main"><strong>'+ledgerEsc(o.description)+'</strong><small>'+ledgerEsc(o.due_date)+' · '+ledgerEsc(o.direction==="receivable"?"Customer credit":"Supplier payable")+'</small></span><span class="ledger-entry-summary-side"><b>'+money(due)+'</b><small class="status-pill '+(o.status==="paid"?"paid":"")+'">'+ledgerEsc(o.status)+'</small></span></summary><div class="ledger-entry-expanded"><div class="ledger-entry-amount"><span>Total '+money(Number(o.amount_total))+'</span><span>Paid '+money(paid)+'</span></div><div class="ledger-payment-history">'+(payments.length?payments.map(p=>'<small>Payment '+money(Number(p.amount))+' · '+ledgerEsc(p.paid_at)+'</small>').join(""):'<small>No payments recorded yet.</small>')+'</div>'+(due>0&&o.status!=="cancelled"?'<button type="button" class="secondary-button compact-action" data-ledger-payment="'+o.id+'">Record payment</button>':'')+'</div></details>';
+ }).join(""):'<p class="history-empty">No transactions recorded for this account yet.</p>';
+ const directions=(c.kind==="supplier"?'<option value="payable">I owe supplier</option>':c.kind==="customer"?'<option value="receivable">Customer owes me</option>':'<option value="receivable">Customer owes me</option><option value="payable">I owe supplier</option>');
+ byId("contact-detail").innerHTML='<div class="contact-detail-heading"><div><p class="panel-kicker">'+ledgerEsc(c.kind.toUpperCase())+'</p><h3>'+ledgerEsc(c.name)+'</h3><p class="muted">'+(c.archived_at?'Archived account':'Active account')+'</p></div><button type="button" class="secondary-button compact-action" data-contact-archive="'+c.id+'">'+(c.archived_at?'Reactivate':'Archive')+'</button></div><div class="contact-balance"><span>Outstanding balance</span><strong>'+money(Math.abs(balance))+'</strong><small>'+(balance>0?'Customer owes you':balance<0?'You owe supplier':'Settled')+'</small></div>'+(c.archived_at?'<p class="history-empty">This account is archived. Reactivate it to add new transactions.</p>':'<form id="contact-obligation-form" class="obligation-form"><h4>Add credit transaction</h4><label>Type<select name="direction">'+directions+'</select></label><label>Description<input name="description" required maxlength="160" placeholder="e.g. Stock invoice"></label><div class="form-row"><label>Amount<input name="amount_total" type="number" min="0.01" step="0.01" required></label><label>Due date<input name="due_date" type="date" required></label></div><button class="primary-button full" type="submit">Save transaction</button></form>')+'<h4 class="ledger-history-title">Transactions <span>'+entries.length+'</span></h4><div class="ledger-entry-list">'+entryRows+'</div><button type="button" class="text-button contact-delete-button" data-contact-delete="'+c.id+'">Delete empty account</button>';
 }
 async function loadContactsLedger(){
  if(!supabaseClient||!currentUser)return;
@@ -1202,7 +1219,7 @@ async function loadContactsLedger(){
  ]);
  if(b.error||c.error||o.error||p.error){console.error("Contacts & ledgers could not load:",b.error||c.error||o.error||p.error);byId("contacts-list").innerHTML='<p class="history-empty">Could not load contacts. Please refresh and try again.</p>';return;}
  ledgerBusinessId=b.data?.id||null;ledgerContacts=c.data||[];paymentObligations=o.data||[];ledgerPayments=p.data||[];
- if(!selectedLedgerContactId&&ledgerContacts.length)selectedLedgerContactId=ledgerContacts.find(x=>!x.archived_at)?.id||ledgerContacts[0].id;
+ 
  renderContactsLedger();
 }
 byId("contact-search").addEventListener("input",renderContactsLedger);
@@ -1226,7 +1243,7 @@ byId("contact-detail").addEventListener("submit",async e=>{
 byId("contact-detail").addEventListener("click",async e=>{
  const pay=e.target.closest("[data-ledger-payment]"),archive=e.target.closest("[data-contact-archive]"),del=e.target.closest("[data-contact-delete]");
  if(pay){const item=paymentObligations.find(x=>x.id===pay.dataset.ledgerPayment),outstanding=Number(item.amount_total)-Number(item.amount_paid),amount=Number(prompt("Payment amount. Outstanding: "+money(outstanding)));if(!Number.isFinite(amount)||amount<=0)return;if(amount>outstanding){alert("Amount exceeds the outstanding balance.");return;}
-  const {error}=await supabaseClient.from("payment_records").insert({user_id:currentUser.id,obligation_id:item.id,amount,paid_at:reminderToday()});if(error){alert(error.message);return;}await loadContactsLedger();return;}
+  const {error}=await supabaseClient.from("payment_records").insert({user_id:currentUser.id,obligation_id:item.id,amount,paid_at:reminderToday()});if(error){alert(error.message);return;}await loadContactsLedger();render();return;}
  if(archive){const c=ledgerContacts.find(x=>x.id===archive.dataset.contactArchive),archived=!!c.archived_at,patch={archived_at:archived?null:new Date().toISOString()};const {error}=await supabaseClient.from("contacts").update(patch).eq("id",c.id).eq("business_id",ledgerBusinessId);if(error){alert(error.message);return;}ledgerContacts=ledgerContacts.map(x=>x.id===c.id?{...x,...patch}:x);renderContactsLedger();return;}
  if(del){const c=ledgerContacts.find(x=>x.id===del.dataset.contactDelete),hasHistory=paymentObligations.some(o=>o.contact_id===c.id);if(hasHistory){alert("This profile has financial history. Archive it instead so its records remain intact.");return;}if(!confirm("Permanently delete this empty contact profile?"))return;const {error}=await supabaseClient.from("contacts").delete().eq("id",c.id).eq("business_id",ledgerBusinessId);if(error){alert(error.message);return;}ledgerContacts=ledgerContacts.filter(x=>x.id!==c.id);selectedLedgerContactId=null;renderContactsLedger();}
 });
