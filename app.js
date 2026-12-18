@@ -180,7 +180,13 @@ function showDashboard(user) {
   appShell.hidden = false;
   byId("account-email").textContent = user.email || "Secure account";
   render();
-  syncFromSupabase();
+  // Auth state listeners run while Supabase is processing an auth event.
+  // Defer database requests until that callback has fully returned.
+  window.setTimeout(() => {
+    if (currentUser && currentUser.id === user.id && !appShell.hidden) {
+      syncFromSupabase();
+    }
+  }, 0);
 }
 
 function readableAuthError(error, fallback) {
