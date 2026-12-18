@@ -963,3 +963,25 @@ footer{padding:12px 0}
  .contact-detail-heading{align-items:flex-start}
  .contact-detail .form-row{grid-template-columns:1fr 1fr}
 }
+
+/* Accounts: compact, action-led account workspace */
+.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.account-actions button{min-height:46px}
+.account-actions button:disabled{opacity:.45;cursor:not-allowed}
+.account-action-panel{margin:10px 0 16px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}
+.account-inline-form{display:grid;gap:10px}
+.account-inline-heading,.account-activity-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.account-inline-form label{display:grid;gap:6px;color:var(--muted);font-size:12px}
+.account-inline-form input,.account-inline-form select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--surface);color:var(--ink);font:inherit}
+.account-activity-heading{margin:18px 0 9px}.account-activity-heading h4{margin:0}.account-activity-heading span{color:var(--muted);font-size:12px}
+.account-activity-list{display:grid;gap:5px}
+.account-activity-row{border-bottom:1px solid var(--line);padding:2px 0}
+.account-activity-row summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;cursor:pointer}
+.account-activity-row summary::-webkit-details-marker{display:none}
+.account-activity-row summary>span:first-child{display:grid;gap:3px;min-width:0}
+.account-activity-row summary small,.account-activity-value small{font-size:11px;color:var(--muted)}
+.account-activity-value{display:grid;justify-items:end;gap:3px;white-space:nowrap}
+.account-activity-more{display:grid;gap:5px;padding:0 2px 10px;font-size:12px;color:var(--muted)}
+.account-activity-more button{text-align:left}
+.account-activity-row strong{font-size:13px}
+@media(max-width:760px){.account-actions{grid-template-columns:1fr 1fr}.account-inline-form .form-row{grid-template-columns:1fr 1fr}}
