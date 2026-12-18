@@ -1307,6 +1307,107 @@ footer{padding:12px 0}
     background: rgba(7,21,28,.58);
     border-color: rgba(204,229,218,.2);
   }
+  /* Final material refinement: clearer text, distinct glass tints and a
+     restrained specular sheen. Kept inside the desktop-only media query. */
+  #app-shell .sidebar {
+    background:
+      linear-gradient(155deg, rgba(255,255,255,.30), rgba(255,255,255,.10) 58%, rgba(255,255,255,.18)),
+      rgba(229,242,237,.14);
+    border-right-color: rgba(255,255,255,.82);
+  }
+  #app-shell .topbar {
+    background:
+      linear-gradient(105deg, rgba(255,255,255,.24), rgba(255,255,255,.08) 48%, rgba(255,255,255,.20)),
+      rgba(231,244,239,.12);
+  }
+  #app-shell .period-bar,
+  #app-shell .insight-strip {
+    background:
+      linear-gradient(110deg, rgba(255,255,255,.28), rgba(255,255,255,.08) 52%, rgba(255,255,255,.20)),
+      rgba(245,250,248,.12);
+  }
+  #app-shell .metric-card:not(.metric-primary),
+  #app-shell .panel,
+  #app-shell .contacts-list-column,
+  #app-shell .contact-detail,
+  #app-shell .contact-create-form {
+    background:
+      linear-gradient(145deg, rgba(255,255,255,.34), rgba(255,255,255,.10) 52%, rgba(255,255,255,.22)),
+      rgba(231,243,238,.12);
+    border-color: rgba(255,255,255,.78);
+    box-shadow:
+      0 18px 42px rgba(34,65,59,.12),
+      inset 0 1.5px rgba(255,255,255,.92),
+      inset 0 -1px rgba(255,255,255,.28);
+  }
+  #app-shell .page-heading h1,
+  #app-shell .panel h2,
+  #app-shell .panel h3,
+  #app-shell .panel h4,
+  #app-shell .contact-detail h3,
+  #app-shell .contact-create-form h3,
+  #app-shell .metric-card:not(.metric-primary) > strong {
+    color: #20363a;
+  }
+  #app-shell .eyebrow,
+  #app-shell .panel-kicker,
+  #app-shell .metric-header,
+  #app-shell .month-picker span,
+  #app-shell .period-bar > p,
+  #app-shell .sidebar .book-label {
+    color: #526d66;
+  }
+  #app-shell .muted,
+  #app-shell .panel-footnote,
+  #app-shell .history-empty,
+  #app-shell .daily-figures dt,
+  #app-shell .accounting-list dt,
+  #app-shell .metric-card:not(.metric-primary) > p,
+  #app-shell td {
+    color: #596f6a;
+  }
+  #app-shell .content {
+    scrollbar-color: rgba(63,105,94,.30) transparent;
+    scrollbar-width: thin;
+  }
+  #app-shell .content::-webkit-scrollbar,
+  #app-shell .sidebar::-webkit-scrollbar { width: 8px; }
+  #app-shell .content::-webkit-scrollbar-thumb,
+  #app-shell .sidebar::-webkit-scrollbar-thumb {
+    background: rgba(63,105,94,.25);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+
+  .dark-mode #app-shell .sidebar {
+    background:
+      linear-gradient(155deg, rgba(255,255,255,.075), rgba(255,255,255,.015) 58%, rgba(255,255,255,.05)),
+      rgba(8,20,27,.30);
+  }
+  .dark-mode #app-shell .topbar {
+    background:
+      linear-gradient(105deg, rgba(255,255,255,.07), rgba(255,255,255,.015) 48%, rgba(255,255,255,.055)),
+      rgba(9,23,30,.24);
+  }
+  .dark-mode #app-shell .period-bar,
+  .dark-mode #app-shell .insight-strip,
+  .dark-mode #app-shell .metric-card:not(.metric-primary),
+  .dark-mode #app-shell .panel,
+  .dark-mode #app-shell .contacts-list-column,
+  .dark-mode #app-shell .contact-detail,
+  .dark-mode #app-shell .contact-create-form {
+    background:
+      linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.015) 54%, rgba(255,255,255,.045)),
+      rgba(12,31,38,.24);
+    border-color: rgba(204,229,218,.22);
+    box-shadow: 0 18px 42px rgba(0,0,0,.22), inset 0 1.5px rgba(239,255,247,.12);
+  }
+  .dark-mode #app-shell .content,
+  .dark-mode #app-shell .sidebar {
+    scrollbar-color: rgba(190,220,207,.24) transparent;
+  }
+
   #app-shell .sidebar,
   #app-shell .topbar,
   #app-shell .period-bar,
