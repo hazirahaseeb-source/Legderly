@@ -609,13 +609,9 @@ function currentDayExpenses() {
 }
 
 function openClosingModal() {
-  const existing = transactions.find((entry) => entry.date === today && entry.type === "sale" && entry.description === "Closing sales");
-  const expenses = currentDayExpenses();
-  byId("closing-sales").value = existing ? existing.amount : "";
-  byId("closing-expenses").textContent = money(expenses);
-  byId("closing-profit").textContent = money((existing ? Number(existing.amount) : 0) - expenses);
-  byId("close-day-backdrop").hidden = false;
-  byId("closing-sales").focus();
+  // The old closing-day modal was removed from the page. Reuse the current
+  // ledger-entry form for sales instead of targeting elements that no longer exist.
+  openEntryModal("sale");
 }
 
 async function removeEntry(id) {
@@ -689,31 +685,7 @@ byId("transaction-form").addEventListener("submit", async (event) => {
   render();
 });
 
-byId("closing-sales").addEventListener("input", (event) => {
-  const sales = Number(event.target.value || 0);
-  byId("closing-profit").textContent = money(sales - currentDayExpenses());
-});
-
-byId("save-closing-sales").addEventListener("click", async () => {
-  const amount = Number(byId("closing-sales").value);
-  if (!Number.isFinite(amount) || amount < 0) return;
-  const existing = transactions.find((entry) => entry.date === today && entry.type === "sale" && entry.description === "Closing sales");
-  const entry = existing || {
-    id: Date.now(),
-    user_id: currentUser ? currentUser.id : undefined,
-    description: "Closing sales",
-    type: "sale",
-    amount: amount,
-    date: today,
-    category: "Sales"
-  };
-  entry.amount = amount;
-  if (!existing) transactions.push(entry);
-  save();
-  await upsertSupabase(entry);
-  byId("close-day-backdrop").hidden = true;
-  render();
-});
+// Sales entry now uses the shared transaction form above.
 
 byId("report-start").value = currentMonthKey() + "-01";
 byId("report-end").value = today;
@@ -786,7 +758,6 @@ byId("import-file").addEventListener("change", (event) => {
 });
 
 byId("close-modal").addEventListener("click", () => { byId("modal-backdrop").hidden = true; });
-byId("close-day-modal").addEventListener("click", () => { byId("close-day-backdrop").hidden = true; });
 document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
   backdrop.addEventListener("click", (event) => {
     if (event.target === backdrop) backdrop.hidden = true;
