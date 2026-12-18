@@ -1182,7 +1182,8 @@ byId("mark-notifications-read").addEventListener("click",async()=>{const ids=rem
 let ledgerContacts=[], ledgerBusinessId=null, selectedLedgerContactId=null, ledgerPayments=[];
 const ledgerEsc=safeReminderText;
 function updateDailyCashFigures(){
- const todayPayments=ledgerPayments.filter(p=>p.paid_at===today);
+ const businessDay=reminderToday();
+ const todayPayments=ledgerPayments.filter(p=>p.paid_at===businessDay);
  const collected=todayPayments.reduce((sum,p)=>{const o=paymentObligations.find(x=>x.id===p.obligation_id);return sum+(o&&o.direction==="receivable"?Number(p.amount):0);},0);
  const supplierPaid=todayPayments.reduce((sum,p)=>{const o=paymentObligations.find(x=>x.id===p.obligation_id);return sum+(o&&o.direction==="payable"?Number(p.amount):0);},0);
  const sales=totals(transactions.filter(x=>x.date===today)).sales;
