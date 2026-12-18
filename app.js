@@ -1255,11 +1255,25 @@ byId("contact-filter").addEventListener("change",renderContactsLedger);
 byId("contacts-list").addEventListener("click",e=>{const b=e.target.closest("[data-contact-select]");if(!b)return;selectedLedgerContactId=b.dataset.contactSelect;renderContactsLedger();});
 byId("contact-form").addEventListener("submit",async e=>{
  e.preventDefault();if(!ledgerBusinessId){alert("Your business profile could not be found.");return;}
- const d=new FormData(e.currentTarget),name=String(d.get("name")).trim();
- const existing=ledgerContacts.find(c=>c.name.toLowerCase()===name.toLowerCase());
- if(existing){alert("This contact already exists. Select the existing profile instead.");selectedLedgerContactId=existing.id;renderContactsLedger();return;}
- const {data,error}=await supabaseClient.from("contacts").insert({business_id:ledgerBusinessId,name,kind:d.get("kind")}).select().single();
- if(error){alert(error.message);return;}ledgerContacts.push(data);selectedLedgerContactId=data.id;e.currentTarget.reset();renderContactsLedger();
+ const d=new FormData(e.currentTarget),name=String(d.get("name")||"").trim().replace(/\s+/g," "),kind=String(d.get("kind"));
+ if(!name)return;
+ const normalized=name.toLocaleLowerCase();
+ const existing=ledgerContacts.find(c=>c.name.trim().replace(/\s+/g," ").toLocaleLowerCase()===normalized);
+ if(existing){
+  let nextKind=existing.kind;
+  if(existing.kind!==kind&&existing.kind!=="both")nextKind="both";
+  if(nextKind!==existing.kind){
+   const {data,error}=await supabaseClient.from("contacts").update({kind:nextKind}).eq("id",existing.id).eq("business_id",ledgerBusinessId).select().single();
+   if(error){alert(error.message);return;}
+   ledgerContacts=ledgerContacts.map(c=>c.id===existing.id?data:c);
+  }
+  selectedLedgerContactId=existing.id;e.currentTarget.reset();renderContactsLedger();
+  alert(nextKind==="both"&&existing.kind!=="both"?"This account already existed. Its relationship has been updated to Customer & supplier.":"This account already exists. We opened the existing profile instead.");
+  return;
+ }
+ const {data,error}=await supabaseClient.from("contacts").insert({business_id:ledgerBusinessId,name,kind}).select().single();
+ if(error){alert(error.code==="23505"?"An account with this name already exists. Search for it and open the existing account.":error.message);return;}
+ ledgerContacts.push(data);selectedLedgerContactId=data.id;e.currentTarget.reset();renderContactsLedger();
 });
 byId("contact-detail").addEventListener("submit",async e=>{
  const form=e.target;if(!form.matches("[data-account-form]"))return;e.preventDefault();
