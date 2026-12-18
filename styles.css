@@ -998,9 +998,9 @@ footer{padding:12px 0}
 
   body {
     background:
-      radial-gradient(ellipse at 78% 12%, rgba(70, 155, 125, .22), transparent 38%),
-      radial-gradient(ellipse at 22% 88%, rgba(91, 128, 168, .18), transparent 42%),
-      linear-gradient(135deg, #e6eeeb 0%, #dfe9e5 52%, #e9eef2 100%);
+      radial-gradient(ellipse at 78% 12%, rgba(58, 155, 120, .42), transparent 40%),
+      radial-gradient(ellipse at 22% 88%, rgba(82, 126, 177, .34), transparent 43%),
+      linear-gradient(135deg, #d9e7e1 0%, #d4e1df 52%, #e0e8ef 100%);
   }
 
   #app-shell.app-shell {
@@ -1012,9 +1012,10 @@ footer{padding:12px 0}
     min-height: 0;
     overflow: hidden;
     background:
-      radial-gradient(ellipse at 82% 18%, rgba(87, 170, 139, .17), transparent 42%),
-      radial-gradient(ellipse at 38% 90%, rgba(113, 148, 184, .13), transparent 44%),
-      linear-gradient(135deg, #e8efec 0%, #e3ebe8 55%, #edf1f3 100%);
+      radial-gradient(ellipse at 82% 18%, rgba(63, 158, 122, .34), transparent 43%),
+      radial-gradient(ellipse at 32% 84%, rgba(91, 132, 183, .27), transparent 45%),
+      radial-gradient(ellipse at 92% 72%, rgba(209, 178, 126, .20), transparent 34%),
+      linear-gradient(135deg, #dce9e3 0%, #d7e3e0 55%, #e3eaf0 100%);
   }
 
   #app-shell .sidebar {
@@ -1025,15 +1026,17 @@ footer{padding:12px 0}
     height: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: rgba(248, 252, 250, .56);
+    background: rgba(248, 252, 250, .40);
     border: 0;
     border-right: 1px solid rgba(255, 255, 255, .72);
     box-shadow: 12px 0 36px rgba(31, 55, 54, .07), inset -1px 0 rgba(255,255,255,.45);
-    -webkit-backdrop-filter: blur(28px) saturate(165%);
-    backdrop-filter: blur(28px) saturate(165%);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    backdrop-filter: blur(32px) saturate(180%);
   }
 
   #app-shell .main-content {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -1053,12 +1056,12 @@ footer{padding:12px 0}
     height: 68px;
     min-height: 68px;
     padding-inline: clamp(28px, 3vw, 48px);
-    background: rgba(249, 252, 250, .48);
+    background: rgba(249, 252, 250, .34);
     border: 0;
     border-bottom: 1px solid rgba(255,255,255,.68);
     box-shadow: 0 7px 24px rgba(31,55,54,.035);
-    -webkit-backdrop-filter: blur(30px) saturate(170%);
-    backdrop-filter: blur(30px) saturate(170%);
+    -webkit-backdrop-filter: blur(34px) saturate(180%);
+    backdrop-filter: blur(34px) saturate(180%);
   }
 
   #app-shell .content {
@@ -1106,18 +1109,18 @@ footer{padding:12px 0}
   #app-shell .contacts-list-column,
   #app-shell .contact-detail,
   #app-shell .contact-create-form {
-    background: rgba(255,255,255,.43);
+    background: rgba(255,255,255,.25);
     border: 1px solid rgba(255,255,255,.68);
     box-shadow: 0 12px 32px rgba(35,58,54,.065), inset 0 1px rgba(255,255,255,.6);
-    -webkit-backdrop-filter: blur(24px) saturate(165%);
-    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
   }
 
   #app-shell .period-bar,
-  #app-shell .insight-strip { background: rgba(255,255,255,.34); }
+  #app-shell .insight-strip { background: rgba(255,255,255,.21); }
 
   #app-shell .metric-card:not(.metric-primary) {
-    background: rgba(255,255,255,.47);
+    background: rgba(255,255,255,.28);
   }
 
   #app-shell .metric-card.metric-primary,
@@ -1189,17 +1192,17 @@ footer{padding:12px 0}
   }
   .dark-mode #app-shell.app-shell {
     background:
-      radial-gradient(ellipse at 82% 18%, rgba(35,139,108,.2), transparent 43%),
-      radial-gradient(ellipse at 35% 90%, rgba(54,98,144,.18), transparent 45%),
+      radial-gradient(ellipse at 82% 18%, rgba(35,139,108,.30), transparent 43%),
+      radial-gradient(ellipse at 35% 90%, rgba(54,98,144,.28), transparent 45%),
       linear-gradient(135deg, #0c171d 0%, #11232b 56%, #0e1b21 100%);
   }
   .dark-mode #app-shell .sidebar {
-    background: rgba(8,20,27,.62);
+    background: rgba(8,20,27,.48);
     border-right-color: rgba(207,231,221,.16);
     box-shadow: 12px 0 38px rgba(0,0,0,.2), inset -1px 0 rgba(230,250,240,.06);
   }
   .dark-mode #app-shell .topbar {
-    background: rgba(9,23,30,.58);
+    background: rgba(9,23,30,.40);
     border-bottom-color: rgba(207,231,221,.14);
   }
   .dark-mode #app-shell .period-bar,
@@ -1209,13 +1212,13 @@ footer{padding:12px 0}
   .dark-mode #app-shell .contacts-list-column,
   .dark-mode #app-shell .contact-detail,
   .dark-mode #app-shell .contact-create-form {
-    background: rgba(17,36,44,.54);
+    background: rgba(17,36,44,.34);
     border-color: rgba(204,229,218,.17);
     box-shadow: 0 13px 34px rgba(0,0,0,.18), inset 0 1px rgba(239,255,247,.07);
   }
   .dark-mode #app-shell .period-bar,
-  .dark-mode #app-shell .insight-strip { background: rgba(15,33,41,.48); }
-  .dark-mode #app-shell .metric-card:not(.metric-primary) { background: rgba(22,43,51,.58); }
+  .dark-mode #app-shell .insight-strip { background: rgba(15,33,41,.30); }
+  .dark-mode #app-shell .metric-card:not(.metric-primary) { background: rgba(22,43,51,.38); }
   .dark-mode #app-shell .flow-panel .chart-wrap,
   .dark-mode #app-shell .contact-list-item,
   .dark-mode #app-shell .ledger-entry-compact,
