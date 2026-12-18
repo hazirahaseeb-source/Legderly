@@ -986,34 +986,37 @@ footer{padding:12px 0}
 .account-activity-row strong{font-size:13px}
 @media(max-width:760px){.account-actions{grid-template-columns:1fr 1fr}.account-inline-form .form-row{grid-template-columns:1fr 1fr}}
 
-
-/* Ledgerly desktop workspace refinement. Intentionally scoped above the mobile breakpoint. */
-@media (min-width: 761px) {
+/* Ledgerly desktop workspace: one clean glass system.
+   Scoped above 900px so the completed mobile/tablet experience is unchanged. */
+@media screen and (min-width: 901px) {
   html, body {
     height: 100%;
     min-height: 100%;
     overflow: hidden;
     scroll-behavior: auto;
   }
+
   body {
     background:
-      radial-gradient(ellipse at 82% 0%, rgba(37,139,108,.13), transparent 34rem),
-      radial-gradient(ellipse at 12% 90%, rgba(81,112,151,.12), transparent 38rem),
-      linear-gradient(135deg, #eef2f1 0%, #e8eeeb 48%, #edf1f4 100%);
+      radial-gradient(ellipse at 78% 12%, rgba(70, 155, 125, .22), transparent 38%),
+      radial-gradient(ellipse at 22% 88%, rgba(91, 128, 168, .18), transparent 42%),
+      linear-gradient(135deg, #e6eeeb 0%, #dfe9e5 52%, #e9eef2 100%);
   }
-  body.dark-mode {
-    background:
-      radial-gradient(ellipse at 82% 0%, rgba(47,159,123,.22), transparent 36rem),
-      radial-gradient(ellipse at 10% 88%, rgba(65,105,139,.2), transparent 40rem),
-      linear-gradient(135deg, #0b141b 0%, #111e27 52%, #10221e 100%);
-  }
+
   #app-shell.app-shell {
     display: flex;
+    position: relative;
+    isolation: isolate;
     width: 100%;
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
+    background:
+      radial-gradient(ellipse at 82% 18%, rgba(87, 170, 139, .17), transparent 42%),
+      radial-gradient(ellipse at 38% 90%, rgba(113, 148, 184, .13), transparent 44%),
+      linear-gradient(135deg, #e8efec 0%, #e3ebe8 55%, #edf1f3 100%);
   }
+
   #app-shell .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
@@ -1022,12 +1025,14 @@ footer{padding:12px 0}
     height: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: rgba(248,251,249,.78);
-    border-right: 1px solid rgba(112,137,128,.2);
-    box-shadow: 12px 0 38px rgba(24,43,48,.045);
-    backdrop-filter: blur(26px) saturate(155%);
-    -webkit-backdrop-filter: blur(26px) saturate(155%);
+    background: rgba(248, 252, 250, .56);
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, .72);
+    box-shadow: 12px 0 36px rgba(31, 55, 54, .07), inset -1px 0 rgba(255,255,255,.45);
+    -webkit-backdrop-filter: blur(28px) saturate(165%);
+    backdrop-filter: blur(28px) saturate(165%);
   }
+
   #app-shell .main-content {
     display: flex;
     flex: 1 1 auto;
@@ -1038,7 +1043,9 @@ footer{padding:12px 0}
     min-height: 0;
     margin-left: 258px;
     overflow: hidden;
+    background: transparent;
   }
+
   #app-shell .topbar {
     position: relative;
     z-index: 12;
@@ -1046,11 +1053,14 @@ footer{padding:12px 0}
     height: 68px;
     min-height: 68px;
     padding-inline: clamp(28px, 3vw, 48px);
-    background: rgba(249,252,250,.7);
-    border-bottom: 1px solid rgba(112,137,128,.18);
-    backdrop-filter: blur(28px) saturate(160%);
-    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    background: rgba(249, 252, 250, .48);
+    border: 0;
+    border-bottom: 1px solid rgba(255,255,255,.68);
+    box-shadow: 0 7px 24px rgba(31,55,54,.035);
+    -webkit-backdrop-filter: blur(30px) saturate(170%);
+    backdrop-filter: blur(30px) saturate(170%);
   }
+
   #app-shell .content {
     flex: 1 1 auto;
     width: 100%;
@@ -1064,34 +1074,31 @@ footer{padding:12px 0}
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
     scroll-behavior: auto;
+    background: transparent;
   }
+
   #app-shell .mobile-view {
     display: none;
     min-width: 0;
-    animation: desktop-view-in .2s ease both;
   }
-  #app-shell .mobile-view.is-active {
-    display: block;
-  }
+  #app-shell .mobile-view.is-active { display: block; }
   #app-shell .mobile-view[hidden] { display: none !important; }
-  @keyframes desktop-view-in {
-    from { opacity: .55; transform: translateY(5px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  #app-shell .sidebar-nav { gap: 7px; }
+
   #app-shell .nav-item {
     min-height: 43px;
     padding: 11px 13px;
-    color: #596b70;
+    color: #526963;
     border: 1px solid transparent;
     transition: background .18s ease, color .18s ease, border-color .18s ease;
   }
+  #app-shell .nav-item:hover { background: rgba(255,255,255,.35); }
   #app-shell .nav-item.active {
     color: #08765d;
-    background: rgba(19,129,105,.1);
-    border-color: rgba(19,129,105,.12);
+    background: rgba(24, 137, 105, .13);
+    border-color: rgba(24, 137, 105, .17);
   }
-  #app-shell .nav-item:hover { background: rgba(19,129,105,.075); }
+
+  /* One shared translucent material for the main desktop surfaces. */
   #app-shell .period-bar,
   #app-shell .metric-card:not(.metric-primary),
   #app-shell .insight-strip,
@@ -1099,44 +1106,66 @@ footer{padding:12px 0}
   #app-shell .contacts-list-column,
   #app-shell .contact-detail,
   #app-shell .contact-create-form {
-    background: rgba(250,252,250,.66);
-    border-color: rgba(120,145,135,.2);
-    box-shadow: 0 10px 30px rgba(27,48,44,.045);
-    backdrop-filter: blur(22px) saturate(150%);
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    background: rgba(255,255,255,.43);
+    border: 1px solid rgba(255,255,255,.68);
+    box-shadow: 0 12px 32px rgba(35,58,54,.065), inset 0 1px rgba(255,255,255,.6);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    backdrop-filter: blur(24px) saturate(165%);
   }
-  #app-shell .metric-card.metric-primary {
-    background: linear-gradient(145deg, rgba(27,48,67,.96), rgba(34,67,76,.94));
-    border-color: rgba(255,255,255,.14);
-    box-shadow: 0 16px 34px rgba(22,42,58,.2);
+
+  #app-shell .period-bar,
+  #app-shell .insight-strip { background: rgba(255,255,255,.34); }
+
+  #app-shell .metric-card:not(.metric-primary) {
+    background: rgba(255,255,255,.47);
   }
-  #app-shell .insight-strip { background: rgba(250,252,250,.58); }
-  #app-shell .flow-panel {
-    background: linear-gradient(145deg, rgba(250,253,251,.78), rgba(239,247,243,.6));
+
+  #app-shell .metric-card.metric-primary,
+  #app-shell .daily-result {
+    background: linear-gradient(145deg, rgba(29,51,69,.94), rgba(30,78,70,.91));
+    border: 1px solid rgba(255,255,255,.2);
+    box-shadow: 0 16px 34px rgba(25,48,58,.18), inset 0 1px rgba(255,255,255,.16);
   }
-  #app-shell .flow-panel .chart-wrap {
-    background: rgba(248,252,249,.48);
-    border-color: rgba(120,145,135,.2);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+
+  #app-shell .flow-panel .chart-wrap,
+  #app-shell .contact-list-item,
+  #app-shell .ledger-entry-compact,
+  #app-shell .notification-card,
+  #app-shell .account-action-panel {
+    background: rgba(255,255,255,.28);
+    border-color: rgba(255,255,255,.52);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
   }
-  #app-shell .modal,
-  #app-shell .notification-centre-modal,
-  #app-shell .account-action-panel,
-  #app-shell .dropdown-menu,
-  #app-shell .popover {
-    background: rgba(250,253,251,.82);
-    border: 1px solid rgba(255,255,255,.78);
-    box-shadow: 0 24px 70px rgba(14,32,38,.2);
-    backdrop-filter: blur(30px) saturate(165%);
-    -webkit-backdrop-filter: blur(30px) saturate(165%);
-  }
+
   #app-shell .modal-backdrop,
   #app-shell .notification-centre-backdrop {
-    background: rgba(17,31,39,.34);
-    backdrop-filter: blur(7px);
-    -webkit-backdrop-filter: blur(7px);
+    background: rgba(19,34,39,.3);
+    -webkit-backdrop-filter: blur(9px);
+    backdrop-filter: blur(9px);
   }
+  #app-shell .modal,
+  #app-shell .notification-centre-modal {
+    background: rgba(249,252,250,.78);
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: 0 26px 70px rgba(17,36,40,.22), inset 0 1px rgba(255,255,255,.72);
+    -webkit-backdrop-filter: blur(32px) saturate(170%);
+    backdrop-filter: blur(32px) saturate(170%);
+  }
+
+  /* Light appearance text and controls. */
+  #app-shell .page-heading h1,
+  #app-shell .panel h2,
+  #app-shell .contact-detail h3,
+  #app-shell .contact-create-form h3 { color: #20343a; }
+  #app-shell .eyebrow,
+  #app-shell .panel-kicker { color: #5d766e; }
+  #app-shell .muted,
+  #app-shell .panel-footnote,
+  #app-shell .history-empty,
+  #app-shell .daily-figures dt,
+  #app-shell .accounting-list dt,
+  #app-shell .metric-card:not(.metric-primary) > p { color: #667a74; }
   #app-shell .secondary-button,
   #app-shell .currency-control select,
   #app-shell .contacts-toolbar input,
@@ -1145,75 +1174,33 @@ footer{padding:12px 0}
   #app-shell .contact-detail select,
   #app-shell .account-inline-form input,
   #app-shell .account-inline-form select {
-    background: rgba(255,255,255,.72);
     color: #263b3c;
-    border-color: rgba(105,132,122,.25);
+    background: rgba(255,255,255,.55);
+    border-color: rgba(104,132,121,.24);
   }
-  #app-shell .page-heading h1,
-  #app-shell .panel h2,
-  #app-shell .contact-detail h3,
-  #app-shell .contact-create-form h3,
-  #app-shell .account-activity-row strong,
-  #app-shell .account-empty strong { color: #1c3034; }
-  #app-shell .eyebrow,
-  #app-shell .panel-kicker { color: #58716c; }
-  #app-shell .muted,
-  #app-shell .panel-footnote,
-  #app-shell .history-empty,
-  #app-shell .daily-figures dt,
-  #app-shell .accounting-list dt { color: #647773; }
-  #app-shell .metric-card:not(.metric-primary) > p { color: #657771; }
-  #app-shell .metric-card:not(.metric-primary) .metric-header { color: #637a73; }
-  #app-shell .period-bar > p,
-  #app-shell .month-picker span { color: #667a74; }
-  #app-shell td { color: #536964; }
-  #app-shell th { color: #5c716b; }
-  #app-shell .topbar .crumbs,
-  #app-shell .topbar-user { color: #5d716d; }
-  #app-shell .sidebar .book-label,
-  #app-shell .currency-control > span { color: #667c75; }
-  #app-shell .utility-button { color: #526762; }
-  #app-shell .utility-button > span:first-child { color: #607b72; }
-  #app-shell .contact-list-item,
-  #app-shell .ledger-entry-compact {
-    background: rgba(255,255,255,.52);
-    border-color: rgba(120,145,135,.2);
-  }
-  #app-shell .contact-list-item strong { color: #243b3a; }
-  #app-shell .contact-list-item small,
-  #app-shell .contact-list-item b { color: #627670; }
-  #app-shell .contact-balance { background: rgba(19,129,105,.11); }
-  #app-shell .account-action-panel { background: rgba(245,250,247,.82); }
-  #app-shell .notification-card { background: rgba(255,255,255,.58); }
 
-  /* Dark appearance: explicit contrast tokens for every common text layer. */
-  .dark-mode {
-    --bg: #0d171d;
-    --surface: rgba(25,40,48,.78);
-    --subtle: rgba(32,51,58,.72);
-    --ink: #f1f7f4;
-    --ink-soft: #d3e0da;
-    --muted: #b0c1ba;
-    --line: rgba(191,218,207,.17);
-    --line-strong: rgba(191,218,207,.25);
-    --navy: #1b3540;
-    --blue: #91b5ff;
-    --blue-soft: rgba(54,86,124,.48);
-    --green: #65d5b2;
-    --green-soft: rgba(31,104,82,.34);
-    --red: #ff9a8e;
-    --red-soft: rgba(119,57,53,.36);
-    --amber: #f1c16f;
-    --amber-soft: rgba(110,78,32,.34);
+  /* Dark appearance uses the same material, with a deep tinted glass. */
+  .dark-mode body,
+  body.dark-mode {
+    background:
+      radial-gradient(ellipse at 78% 12%, rgba(30,125,100,.25), transparent 40%),
+      radial-gradient(ellipse at 22% 88%, rgba(54,94,139,.22), transparent 44%),
+      linear-gradient(135deg, #09141a 0%, #102029 54%, #0d1a20 100%);
+  }
+  .dark-mode #app-shell.app-shell {
+    background:
+      radial-gradient(ellipse at 82% 18%, rgba(35,139,108,.2), transparent 43%),
+      radial-gradient(ellipse at 35% 90%, rgba(54,98,144,.18), transparent 45%),
+      linear-gradient(135deg, #0c171d 0%, #11232b 56%, #0e1b21 100%);
   }
   .dark-mode #app-shell .sidebar {
-    background: rgba(13,25,32,.78);
-    border-right-color: rgba(191,218,207,.14);
-    box-shadow: 12px 0 38px rgba(0,0,0,.16);
+    background: rgba(8,20,27,.62);
+    border-right-color: rgba(207,231,221,.16);
+    box-shadow: 12px 0 38px rgba(0,0,0,.2), inset -1px 0 rgba(230,250,240,.06);
   }
   .dark-mode #app-shell .topbar {
-    background: rgba(14,27,34,.7);
-    border-bottom-color: rgba(191,218,207,.14);
+    background: rgba(9,23,30,.58);
+    border-bottom-color: rgba(207,231,221,.14);
   }
   .dark-mode #app-shell .period-bar,
   .dark-mode #app-shell .metric-card:not(.metric-primary),
@@ -1222,355 +1209,32 @@ footer{padding:12px 0}
   .dark-mode #app-shell .contacts-list-column,
   .dark-mode #app-shell .contact-detail,
   .dark-mode #app-shell .contact-create-form {
-    background: rgba(25,43,51,.66);
-    border-color: rgba(190,220,207,.18);
-    box-shadow: 0 14px 38px rgba(0,0,0,.16);
-  }
-  .dark-mode #app-shell .flow-panel {
-    background: linear-gradient(145deg, rgba(30,51,57,.76), rgba(23,43,49,.62));
-  }
-  .dark-mode #app-shell .flow-panel .chart-wrap,
-  .dark-mode #app-shell .flow-panel .legend {
-    background: rgba(10,24,30,.36);
-    border-color: rgba(190,220,207,.16);
-  }
-  .dark-mode #app-shell .modal,
-  .dark-mode #app-shell .notification-centre-modal,
-  .dark-mode #app-shell .account-action-panel,
-  .dark-mode #app-shell .dropdown-menu,
-  .dark-mode #app-shell .popover {
-    color: #f1f7f4;
-    background: rgba(20,36,44,.86);
-    border-color: rgba(207,230,218,.2);
-    box-shadow: 0 26px 72px rgba(0,0,0,.42);
-  }
-  .dark-mode #app-shell .modal-backdrop,
-  .dark-mode #app-shell .notification-centre-backdrop {
-    background: rgba(2,9,13,.58);
-  }
-  .dark-mode #app-shell .page-heading h1,
-  .dark-mode #app-shell .panel h2,
-  .dark-mode #app-shell .panel h3,
-  .dark-mode #app-shell .panel h4,
-  .dark-mode #app-shell .contact-detail h3,
-  .dark-mode #app-shell .contact-create-form h3,
-  .dark-mode #app-shell .account-activity-row strong,
-  .dark-mode #app-shell .account-empty strong,
-  .dark-mode #app-shell .metric-card:not(.metric-primary) > strong,
-  .dark-mode #app-shell .daily-figures dd,
-  .dark-mode #app-shell .accounting-list dd,
-  .dark-mode #app-shell td:first-child {
-    color: #f0f6f3;
-  }
-  .dark-mode #app-shell .eyebrow,
-  .dark-mode #app-shell .panel-kicker,
-  .dark-mode #app-shell .metric-card:not(.metric-primary) .metric-header,
-  .dark-mode #app-shell th,
-  .dark-mode #app-shell .month-picker span,
-  .dark-mode #app-shell .period-bar > p,
-  .dark-mode #app-shell .sidebar .book-label,
-  .dark-mode #app-shell .currency-control > span {
-    color: #b5c9c0;
-  }
-  .dark-mode #app-shell .muted,
-  .dark-mode #app-shell .panel-footnote,
-  .dark-mode #app-shell .history-empty,
-  .dark-mode #app-shell .daily-figures dt,
-  .dark-mode #app-shell .accounting-list dt,
-  .dark-mode #app-shell td,
-  .dark-mode #app-shell .topbar .crumbs,
-  .dark-mode #app-shell .topbar-user,
-  .dark-mode #app-shell .utility-button,
-  .dark-mode #app-shell .contact-list-item small,
-  .dark-mode #app-shell .contact-list-item b,
-  .dark-mode #app-shell .account-activity-row summary small,
-  .dark-mode #app-shell .account-activity-value small {
-    color: #b4c5be;
-  }
-  .dark-mode #app-shell .nav-item { color: #bdcec7; }
-  .dark-mode #app-shell .nav-item.active {
-    color: #8ce5c6;
-    background: rgba(46,151,116,.2);
-    border-color: rgba(110,218,177,.2);
-  }
-  .dark-mode #app-shell .utility-button:hover,
-  .dark-mode #app-shell .nav-item:hover { background: rgba(72,133,112,.2); color: #f1f7f4; }
-  .dark-mode #app-shell .secondary-button,
-  .dark-mode #app-shell .currency-control select,
-  .dark-mode #app-shell .contacts-toolbar input,
-  .dark-mode #app-shell .contacts-toolbar select,
-  .dark-mode #app-shell .contact-detail input,
-  .dark-mode #app-shell .contact-detail select,
-  .dark-mode #app-shell .account-inline-form input,
-  .dark-mode #app-shell .account-inline-form select,
-  .dark-mode #app-shell .auth-form input {
-    color: #edf6f1;
-    background: rgba(12,25,32,.76);
-    border-color: rgba(190,220,207,.24);
-  }
-  .dark-mode #app-shell input::placeholder,
-  .dark-mode #app-shell textarea::placeholder { color: #93aaa0; }
-  .dark-mode #app-shell .contact-list-item,
-  .dark-mode #app-shell .ledger-entry-compact,
-  .dark-mode #app-shell .notification-card {
-    color: #edf6f1;
-    background: rgba(20,39,46,.72);
-    border-color: rgba(190,220,207,.18);
-  }
-  .dark-mode #app-shell .contact-list-item strong { color: #edf6f1; }
-  .dark-mode #app-shell .contact-balance { background: rgba(36,125,94,.24); }
-  .dark-mode #app-shell .account-action-panel { background: rgba(13,28,35,.78); }
-  .dark-mode #app-shell .category-bar { background: rgba(205,225,215,.16); }
-  .dark-mode #app-shell .transactions-panel thead { background: rgba(35,58,65,.9); }
-  .dark-mode #app-shell .transactions-panel th { color: #c1d3cb; }
-  .dark-mode #app-shell .transactions-panel td { color: #b7c9c1; }
-  .dark-mode #app-shell .transactions-panel td:first-child { color: #edf6f1; }
-  .dark-mode #app-shell .transactions-panel .category {
-    color: #c6d8cf;
-    background: rgba(48,75,72,.62);
-    border-color: rgba(190,220,207,.18);
-  }
-}
-
-
-/* DESKTOP GLASS SYSTEM v2
-   Desktop-only visual layer. Mobile rules and layouts are intentionally untouched. */
-@media (min-width: 761px) {
-  body {
-    background: #e8efed;
-  }
-  #app-shell.app-shell {
-    position: relative;
-    isolation: isolate;
-    background:
-      radial-gradient(ellipse 620px 460px at 88% 8%, rgba(62,164,132,.20), transparent 72%),
-      radial-gradient(ellipse 540px 520px at 35% 92%, rgba(105,145,184,.16), transparent 72%),
-      radial-gradient(ellipse 420px 380px at 68% 62%, rgba(213,190,143,.13), transparent 74%),
-      linear-gradient(135deg,#e8efed 0%,#e5eceb 48%,#edf1f4 100%);
-  }
-  #app-shell.app-shell::before,
-  #app-shell.app-shell::after {
-    content: "";
-    position: fixed;
-    z-index: -1;
-    pointer-events: none;
-    border-radius: 50%;
-    filter: blur(2px);
-  }
-  #app-shell.app-shell::before {
-    width: 420px;
-    height: 420px;
-    top: 14%;
-    right: 5%;
-    background: radial-gradient(circle,rgba(72,170,137,.14),rgba(72,170,137,0) 70%);
-  }
-  #app-shell.app-shell::after {
-    width: 500px;
-    height: 500px;
-    bottom: -18%;
-    left: 22%;
-    background: radial-gradient(circle,rgba(108,146,190,.13),rgba(108,146,190,0) 70%);
-  }
-
-  /* Shared light glass material */
-  #app-shell .sidebar,
-  #app-shell .topbar,
-  #app-shell .period-bar,
-  #app-shell .metric-card:not(.metric-primary),
-  #app-shell .insight-strip,
-  #app-shell .panel,
-  #app-shell .contacts-list-column,
-  #app-shell .contact-detail,
-  #app-shell .contact-create-form,
-  #app-shell .account-action-panel,
-  #app-shell .notification-centre-teaser {
-    background-color: rgba(255,255,255,.43) !important;
-    border: 1px solid rgba(255,255,255,.66);
-    box-shadow:
-      0 12px 34px rgba(31,55,57,.075),
-      inset 0 1px 0 rgba(255,255,255,.62);
-    -webkit-backdrop-filter: blur(30px) saturate(175%);
-    backdrop-filter: blur(30px) saturate(175%);
-  }
-  #app-shell .sidebar {
-    background-color: rgba(247,251,249,.56) !important;
-    border-top: 0;
-    border-bottom: 0;
-    border-left: 0;
-    border-right: 1px solid rgba(255,255,255,.72);
-    box-shadow: 10px 0 38px rgba(28,50,54,.065), inset -1px 0 0 rgba(255,255,255,.4);
-  }
-  #app-shell .topbar {
-    background-color: rgba(249,252,250,.48) !important;
-    border-top: 0;
-    border-left: 0;
-    border-right: 0;
-    border-bottom: 1px solid rgba(255,255,255,.68);
-    box-shadow: 0 8px 26px rgba(31,55,57,.035);
-  }
-  #app-shell .period-bar,
-  #app-shell .insight-strip {
-    background-color: rgba(255,255,255,.36) !important;
-  }
-  #app-shell .metric-card:not(.metric-primary) {
-    background-color: rgba(255,255,255,.48) !important;
-    border-color: rgba(255,255,255,.74);
-  }
-  #app-shell .panel {
-    background-color: rgba(255,255,255,.39) !important;
-    border-color: rgba(255,255,255,.68);
-  }
-  #app-shell .flow-panel .chart-wrap,
-  #app-shell .daily-result,
-  #app-shell .contact-list-item,
-  #app-shell .ledger-entry-compact,
-  #app-shell .notification-card,
-  #app-shell .report-metrics article,
-  #app-shell .reminder-settings,
-  #app-shell .obligation-card {
-    background-color: rgba(255,255,255,.30);
-    border-color: rgba(255,255,255,.54);
-    -webkit-backdrop-filter: blur(18px) saturate(155%);
-    backdrop-filter: blur(18px) saturate(155%);
-  }
-  #app-shell .metric-card.metric-primary {
-    background: linear-gradient(145deg,rgba(28,49,66,.91),rgba(30,75,70,.87)) !important;
-    border: 1px solid rgba(255,255,255,.19);
-    box-shadow: 0 18px 40px rgba(20,43,56,.2), inset 0 1px 0 rgba(255,255,255,.18);
-    -webkit-backdrop-filter: blur(24px) saturate(155%);
-    backdrop-filter: blur(24px) saturate(155%);
-  }
-  #app-shell .daily-result {
-    background: linear-gradient(145deg,rgba(28,49,66,.91),rgba(30,75,70,.87)) !important;
-  }
-  #app-shell .modal-backdrop,
-  #app-shell .notification-centre-backdrop {
-    background: rgba(20,35,42,.28);
-    -webkit-backdrop-filter: blur(10px) saturate(125%);
-    backdrop-filter: blur(10px) saturate(125%);
-  }
-  #app-shell .modal,
-  #app-shell .notification-centre-modal {
-    background: rgba(250,253,251,.72) !important;
-    border: 1px solid rgba(255,255,255,.82);
-    box-shadow: 0 28px 90px rgba(16,34,39,.24), inset 0 1px 0 rgba(255,255,255,.8);
-    -webkit-backdrop-filter: blur(36px) saturate(180%);
-    backdrop-filter: blur(36px) saturate(180%);
-  }
-  #app-shell .secondary-button,
-  #app-shell .currency-control select,
-  #app-shell .contacts-toolbar input,
-  #app-shell .contacts-toolbar select,
-  #app-shell .contact-detail input,
-  #app-shell .contact-detail select,
-  #app-shell .account-inline-form input,
-  #app-shell .account-inline-form select {
-    background: rgba(255,255,255,.48);
-    border-color: rgba(255,255,255,.76);
-    box-shadow: inset 0 1px 2px rgba(30,54,53,.035);
-  }
-  #app-shell .nav-item.active {
-    background: rgba(33,139,109,.13);
-    border-color: rgba(33,139,109,.18);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
-  }
-
-  /* Dark smoky glass. Text remains solid and high-contrast. */
-  .dark-mode #app-shell.app-shell {
-    background:
-      radial-gradient(ellipse 640px 480px at 88% 8%,rgba(32,137,111,.24),transparent 72%),
-      radial-gradient(ellipse 560px 520px at 32% 92%,rgba(57,103,150,.22),transparent 72%),
-      radial-gradient(ellipse 420px 380px at 70% 62%,rgba(134,104,61,.12),transparent 74%),
-      linear-gradient(135deg,#0b151b 0%,#102029 48%,#101b22 100%);
-  }
-  .dark-mode #app-shell .sidebar,
-  .dark-mode #app-shell .topbar,
-  .dark-mode #app-shell .period-bar,
-  .dark-mode #app-shell .metric-card:not(.metric-primary),
-  .dark-mode #app-shell .insight-strip,
-  .dark-mode #app-shell .panel,
-  .dark-mode #app-shell .contacts-list-column,
-  .dark-mode #app-shell .contact-detail,
-  .dark-mode #app-shell .contact-create-form,
-  .dark-mode #app-shell .account-action-panel,
-  .dark-mode #app-shell .notification-centre-teaser {
-    background-color: rgba(13,28,36,.48) !important;
-    border-color: rgba(202,231,219,.16);
-    box-shadow:
-      0 14px 38px rgba(0,0,0,.19),
-      inset 0 1px 0 rgba(235,255,246,.075);
-    -webkit-backdrop-filter: blur(32px) saturate(165%);
-    backdrop-filter: blur(32px) saturate(165%);
-  }
-  .dark-mode #app-shell .sidebar {
-    background-color: rgba(8,20,27,.62) !important;
-    border-right-color: rgba(202,231,219,.18);
-    box-shadow: 12px 0 42px rgba(0,0,0,.22), inset -1px 0 0 rgba(235,255,246,.06);
-  }
-  .dark-mode #app-shell .topbar {
-    background-color: rgba(10,24,31,.54) !important;
-    border-bottom-color: rgba(202,231,219,.15);
+    background: rgba(17,36,44,.54);
+    border-color: rgba(204,229,218,.17);
+    box-shadow: 0 13px 34px rgba(0,0,0,.18), inset 0 1px rgba(239,255,247,.07);
   }
   .dark-mode #app-shell .period-bar,
-  .dark-mode #app-shell .insight-strip {
-    background-color: rgba(19,38,46,.42) !important;
-  }
-  .dark-mode #app-shell .metric-card:not(.metric-primary) {
-    background-color: rgba(22,43,51,.52) !important;
-    border-color: rgba(202,231,219,.18);
-  }
-  .dark-mode #app-shell .panel {
-    background-color: rgba(17,36,44,.48) !important;
-    border-color: rgba(202,231,219,.17);
-  }
+  .dark-mode #app-shell .insight-strip { background: rgba(15,33,41,.48); }
+  .dark-mode #app-shell .metric-card:not(.metric-primary) { background: rgba(22,43,51,.58); }
   .dark-mode #app-shell .flow-panel .chart-wrap,
   .dark-mode #app-shell .contact-list-item,
   .dark-mode #app-shell .ledger-entry-compact,
   .dark-mode #app-shell .notification-card,
-  .dark-mode #app-shell .report-metrics article,
-  .dark-mode #app-shell .reminder-settings,
-  .dark-mode #app-shell .obligation-card {
-    background-color: rgba(8,22,29,.34);
-    border-color: rgba(202,231,219,.14);
+  .dark-mode #app-shell .account-action-panel {
+    background: rgba(8,22,29,.4);
+    border-color: rgba(204,229,218,.14);
   }
   .dark-mode #app-shell .metric-card.metric-primary,
   .dark-mode #app-shell .daily-result {
-    background: linear-gradient(145deg,rgba(24,48,62,.92),rgba(21,72,62,.88)) !important;
-    border: 1px solid rgba(202,231,219,.2);
-    box-shadow: 0 18px 42px rgba(0,0,0,.28), inset 0 1px 0 rgba(235,255,246,.12);
-  }
-  .dark-mode #app-shell .modal-backdrop,
-  .dark-mode #app-shell .notification-centre-backdrop {
-    background: rgba(0,7,11,.48);
-    -webkit-backdrop-filter: blur(12px) saturate(125%);
-    backdrop-filter: blur(12px) saturate(125%);
+    background: linear-gradient(145deg, rgba(22,48,62,.95), rgba(19,70,59,.92));
+    border-color: rgba(204,229,218,.19);
   }
   .dark-mode #app-shell .modal,
   .dark-mode #app-shell .notification-centre-modal {
     color: #f0f7f3;
-    background: rgba(13,29,37,.78) !important;
-    border: 1px solid rgba(208,235,224,.2);
-    box-shadow: 0 30px 90px rgba(0,0,0,.48), inset 0 1px 0 rgba(235,255,246,.09);
-    -webkit-backdrop-filter: blur(38px) saturate(170%);
-    backdrop-filter: blur(38px) saturate(170%);
-  }
-  .dark-mode #app-shell .secondary-button,
-  .dark-mode #app-shell .currency-control select,
-  .dark-mode #app-shell .contacts-toolbar input,
-  .dark-mode #app-shell .contacts-toolbar select,
-  .dark-mode #app-shell .contact-detail input,
-  .dark-mode #app-shell .contact-detail select,
-  .dark-mode #app-shell .account-inline-form input,
-  .dark-mode #app-shell .account-inline-form select {
-    color: #edf7f2;
-    background: rgba(8,22,29,.52);
-    border-color: rgba(202,231,219,.2);
-  }
-  .dark-mode #app-shell .nav-item.active {
-    color: #8ce5c6;
-    background: rgba(46,151,116,.22);
-    border-color: rgba(110,218,177,.24);
-    box-shadow: inset 0 1px 0 rgba(235,255,246,.07);
+    background: rgba(11,27,35,.84);
+    border-color: rgba(207,231,221,.19);
+    box-shadow: 0 28px 76px rgba(0,0,0,.42), inset 0 1px rgba(239,255,247,.08);
   }
   .dark-mode #app-shell .page-heading h1,
   .dark-mode #app-shell .panel h2,
@@ -1580,9 +1244,7 @@ footer{padding:12px 0}
   .dark-mode #app-shell .daily-figures dd,
   .dark-mode #app-shell .accounting-list dd,
   .dark-mode #app-shell .contact-list-item strong,
-  .dark-mode #app-shell .account-activity-row strong {
-    color: #f1f7f4;
-  }
+  .dark-mode #app-shell .account-activity-row strong { color: #f0f7f3; }
   .dark-mode #app-shell .eyebrow,
   .dark-mode #app-shell .panel-kicker,
   .dark-mode #app-shell .metric-header,
@@ -1590,9 +1252,7 @@ footer{padding:12px 0}
   .dark-mode #app-shell .month-picker span,
   .dark-mode #app-shell .period-bar > p,
   .dark-mode #app-shell .sidebar .book-label,
-  .dark-mode #app-shell .currency-control > span {
-    color: #c0d2ca;
-  }
+  .dark-mode #app-shell .currency-control > span { color: #bfd1c9; }
   .dark-mode #app-shell .muted,
   .dark-mode #app-shell .metric-card:not(.metric-primary) > p,
   .dark-mode #app-shell td,
@@ -1602,15 +1262,31 @@ footer{padding:12px 0}
   .dark-mode #app-shell .daily-figures dt,
   .dark-mode #app-shell .accounting-list dt,
   .dark-mode #app-shell .contact-list-item small,
-  .dark-mode #app-shell .contact-list-item b {
-    color: #b8cbc2;
+  .dark-mode #app-shell .contact-list-item b { color: #b6c9c1; }
+  .dark-mode #app-shell .nav-item { color: #c0d1ca; }
+  .dark-mode #app-shell .nav-item.active {
+    color: #8ce5c6;
+    background: rgba(46,151,116,.2);
+    border-color: rgba(110,218,177,.2);
+  }
+  .dark-mode #app-shell .secondary-button,
+  .dark-mode #app-shell .currency-control select,
+  .dark-mode #app-shell .contacts-toolbar input,
+  .dark-mode #app-shell .contacts-toolbar select,
+  .dark-mode #app-shell .contact-detail input,
+  .dark-mode #app-shell .contact-detail select,
+  .dark-mode #app-shell .account-inline-form input,
+  .dark-mode #app-shell .account-inline-form select {
+    color: #edf6f1;
+    background: rgba(7,21,28,.58);
+    border-color: rgba(204,229,218,.2);
   }
   #app-shell .sidebar,
   #app-shell .topbar,
-  #app-shell .panel,
-  #app-shell .metric-card,
   #app-shell .period-bar,
-  #app-shell .insight-strip {
-    transition: background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
+  #app-shell .metric-card,
+  #app-shell .insight-strip,
+  #app-shell .panel {
+    transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
   }
 }
