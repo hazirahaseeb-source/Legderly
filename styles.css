@@ -1681,28 +1681,37 @@ footer{padding:12px 0}
   .dark-mode #app-shell .notification-card p,
   .dark-mode #app-shell .notification-card small { color: #bfd3c9; }
 
-  /* LIGHT MODE ONLY: push the material toward clear, layered liquid glass.
-     body.dark-mode is deliberately excluded so the approved dark theme stays intact. */
+  /* DESKTOP LIGHT MODE: high-contrast iOS-inspired Liquid Glass.
+     Kept inside the existing desktop breakpoint and excluded from dark mode. */
+  body:not(.dark-mode) #app-shell {
+    background: linear-gradient(135deg,#b8d9e5 0%,#a9d6ce 34%,#c6d9ec 68%,#e8d4c0 100%);
+  }
+  body:not(.dark-mode) #app-shell .main-content {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
   body:not(.dark-mode) #app-shell .main-content::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 0 258px;
+    z-index: -1;
+    pointer-events: none;
     background:
-      radial-gradient(ellipse 650px 500px at 76% 8%, rgba(28,157,111,.50), transparent 69%),
-      radial-gradient(ellipse 620px 560px at 10% 78%, rgba(76,139,207,.42), transparent 71%),
-      radial-gradient(ellipse 470px 390px at 95% 82%, rgba(233,174,103,.34), transparent 72%),
-      radial-gradient(ellipse 440px 340px at 48% 48%, rgba(255,255,255,.30), transparent 74%),
-      repeating-linear-gradient(135deg, rgba(255,255,255,.10) 0 1px, transparent 1px 8px);
+      radial-gradient(ellipse 70% 56% at 82% 12%, rgba(24,174,132,.58), transparent 68%),
+      radial-gradient(ellipse 58% 72% at 8% 78%, rgba(58,128,207,.50), transparent 70%),
+      radial-gradient(ellipse 46% 48% at 96% 88%, rgba(238,170,111,.43), transparent 72%),
+      radial-gradient(ellipse 44% 40% at 50% 42%, rgba(255,255,255,.38), transparent 72%),
+      linear-gradient(135deg,#b9d9e7 0%,#a9d9cf 48%,#d8d9e9 100%);
+    filter: saturate(1.16);
   }
   body:not(.dark-mode) #app-shell .sidebar,
   body:not(.dark-mode) #app-shell .topbar {
-    background:
-      linear-gradient(145deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.075) 48%, rgba(255,255,255,.19) 100%),
-      rgba(211,235,225,.10);
-    border-color: rgba(255,255,255,.78);
-    box-shadow:
-      0 14px 38px rgba(37,76,65,.10),
-      inset 0 1.5px rgba(255,255,255,.92),
-      inset 0 -1px rgba(255,255,255,.24);
-    -webkit-backdrop-filter: blur(38px) saturate(205%);
-    backdrop-filter: blur(38px) saturate(205%);
+    background: linear-gradient(135deg,rgba(255,255,255,.42),rgba(255,255,255,.12) 48%,rgba(255,255,255,.27)) !important;
+    border-color: rgba(255,255,255,.76) !important;
+    box-shadow: 0 18px 44px rgba(35,73,82,.13),inset 0 1.5px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(255,255,255,.34) !important;
+    -webkit-backdrop-filter: blur(42px) saturate(220%) !important;
+    backdrop-filter: blur(42px) saturate(220%) !important;
   }
   body:not(.dark-mode) #app-shell .period-bar,
   body:not(.dark-mode) #app-shell .insight-strip,
@@ -1711,105 +1720,101 @@ footer{padding:12px 0}
   body:not(.dark-mode) #app-shell .contacts-list-column,
   body:not(.dark-mode) #app-shell .contact-detail,
   body:not(.dark-mode) #app-shell .contact-create-form,
-  body:not(.dark-mode) #app-shell .flow-panel .chart-wrap,
+  body:not(.dark-mode) #app-shell .report-metrics article,
+  body:not(.dark-mode) #app-shell .reminder-settings,
+  body:not(.dark-mode) #app-shell .obligation-card,
+  body:not(.dark-mode) #app-shell .notification-card,
+  body:not(.dark-mode) #app-shell .notification-centre-teaser,
   body:not(.dark-mode) #app-shell .contact-list-item,
   body:not(.dark-mode) #app-shell .ledger-entry-compact,
   body:not(.dark-mode) #app-shell .account-action-panel {
-    background:
-      linear-gradient(135deg, rgba(255,255,255,.29) 0%, rgba(255,255,255,.055) 44%, rgba(255,255,255,.19) 100%),
-      rgba(210,235,225,.075);
-    border: 1px solid rgba(255,255,255,.82);
-    box-shadow:
-      0 20px 48px rgba(36,75,64,.12),
-      inset 0 1.5px rgba(255,255,255,.98),
-      inset 0 -1px rgba(255,255,255,.30);
-    -webkit-backdrop-filter: blur(34px) saturate(205%);
-    backdrop-filter: blur(34px) saturate(205%);
+    background: linear-gradient(142deg,rgba(255,255,255,.38) 0%,rgba(255,255,255,.105) 36%,rgba(255,255,255,.045) 58%,rgba(202,237,229,.20) 100%) !important;
+    border: 1px solid rgba(255,255,255,.78) !important;
+    box-shadow: 0 22px 54px rgba(31,71,77,.15),inset 0 1.5px 0 rgba(255,255,255,.98),inset 1px 0 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.30) !important;
+    -webkit-backdrop-filter: blur(38px) saturate(225%) !important;
+    backdrop-filter: blur(38px) saturate(225%) !important;
+  }
+  body:not(.dark-mode) #app-shell .metric-card:not(.metric-primary),
+  body:not(.dark-mode) #app-shell .panel,
+  body:not(.dark-mode) #app-shell .period-bar,
+  body:not(.dark-mode) #app-shell .insight-strip {
+    position: relative;
+    overflow: hidden;
+  }
+  body:not(.dark-mode) #app-shell .metric-card:not(.metric-primary)::before,
+  body:not(.dark-mode) #app-shell .panel::before,
+  body:not(.dark-mode) #app-shell .period-bar::before,
+  body:not(.dark-mode) #app-shell .insight-strip::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(115deg,rgba(255,255,255,.30),transparent 28%,transparent 72%,rgba(255,255,255,.12));
+    opacity: .8;
   }
   body:not(.dark-mode) #app-shell .metric-card.metric-primary,
   body:not(.dark-mode) #app-shell .daily-result {
-    background:
-      linear-gradient(145deg, rgba(24,57,76,.91), rgba(22,91,75,.86)),
-      rgba(20,54,68,.82);
-    border: 1px solid rgba(255,255,255,.34);
-    box-shadow: 0 20px 42px rgba(27,63,67,.20), inset 0 1.5px rgba(255,255,255,.25);
-    -webkit-backdrop-filter: blur(24px) saturate(175%);
-    backdrop-filter: blur(24px) saturate(175%);
+    background: linear-gradient(145deg,rgba(18,54,79,.92),rgba(18,111,91,.82) 58%,rgba(35,83,126,.88)) !important;
+    border: 1px solid rgba(255,255,255,.48) !important;
+    box-shadow: 0 22px 48px rgba(20,59,78,.25),inset 0 1.5px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.14) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(200%) !important;
+    backdrop-filter: blur(30px) saturate(200%) !important;
   }
   body:not(.dark-mode) #app-shell .notification-bell {
-    background:
-      linear-gradient(145deg, rgba(255,255,255,.34), rgba(255,255,255,.07) 52%, rgba(255,255,255,.22)),
-      rgba(205,233,220,.12);
-    border: 1px solid rgba(255,255,255,.88);
-    box-shadow:
-      0 10px 26px rgba(38,78,66,.13),
-      inset 0 1.5px rgba(255,255,255,.98),
-      inset 0 -1px rgba(255,255,255,.28);
-    -webkit-backdrop-filter: blur(32px) saturate(210%);
-    backdrop-filter: blur(32px) saturate(210%);
+    color: #174c49 !important;
+    background: linear-gradient(140deg,rgba(255,255,255,.52),rgba(255,255,255,.12) 55%,rgba(180,226,218,.28)) !important;
+    border: 1px solid rgba(255,255,255,.88) !important;
+    box-shadow: 0 12px 30px rgba(29,76,77,.18),inset 0 1.5px 0 rgba(255,255,255,1),inset 0 -1px 0 rgba(255,255,255,.38) !important;
+    -webkit-backdrop-filter: blur(36px) saturate(230%) !important;
+    backdrop-filter: blur(36px) saturate(230%) !important;
   }
   body:not(.dark-mode) #app-shell .notification-popover,
   body:not(.dark-mode) #app-shell .dropdown-menu,
   body:not(.dark-mode) #app-shell .popover,
   body:not(.dark-mode) #app-shell .notification-centre-modal {
-    background:
-      linear-gradient(145deg, rgba(255,255,255,.60), rgba(255,255,255,.20) 58%, rgba(226,244,235,.42)),
-      rgba(205,230,218,.30);
-    border: 1px solid rgba(255,255,255,.94);
-    box-shadow: 0 26px 70px rgba(31,67,56,.20), inset 0 1.5px rgba(255,255,255,.98);
-    -webkit-backdrop-filter: blur(38px) saturate(210%);
-    backdrop-filter: blur(38px) saturate(210%);
+    background: linear-gradient(145deg,rgba(255,255,255,.48),rgba(255,255,255,.16) 54%,rgba(176,222,212,.28)) !important;
+    border: 1px solid rgba(255,255,255,.90) !important;
+    box-shadow: 0 30px 78px rgba(24,62,69,.24),inset 0 1.5px 0 rgba(255,255,255,1),inset 0 -1px 0 rgba(255,255,255,.35) !important;
+    -webkit-backdrop-filter: blur(44px) saturate(235%) !important;
+    backdrop-filter: blur(44px) saturate(235%) !important;
   }
-  /* The secondary surfaces need to read as glass too, not opaque white cards. */
-  body:not(.dark-mode) #app-shell .report-metrics article,
-  body:not(.dark-mode) #app-shell .reminder-settings,
-  body:not(.dark-mode) #app-shell .obligation-card,
-  body:not(.dark-mode) #app-shell .notification-card,
-  body:not(.dark-mode) #app-shell .notification-centre-teaser {
-    background:
-      linear-gradient(135deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.055) 48%, rgba(199,232,218,.13) 100%),
-      rgba(180,218,210,.075);
-    border: 1px solid rgba(255,255,255,.66);
-    box-shadow:
-      0 14px 34px rgba(29,67,65,.10),
-      inset 0 1.5px rgba(255,255,255,.82),
-      inset 0 -1px rgba(255,255,255,.16);
-    -webkit-backdrop-filter: blur(30px) saturate(190%);
-    backdrop-filter: blur(30px) saturate(190%);
+  body:not(.dark-mode) #app-shell .notification-card {
+    background: linear-gradient(135deg,rgba(255,255,255,.30),rgba(255,255,255,.08) 60%,rgba(173,220,211,.18)) !important;
+    border-color: rgba(255,255,255,.78) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.96),0 10px 26px rgba(29,69,73,.12) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(215%) !important;
+    backdrop-filter: blur(30px) saturate(215%) !important;
   }
-  body:not(.dark-mode) #app-shell .report-filters input,
-  body:not(.dark-mode) #app-shell .reminder-time-setting input,
-  body:not(.dark-mode) #app-shell .obligation-form input,
-  body:not(.dark-mode) #app-shell .obligation-form select,
-  body:not(.dark-mode) #app-shell .contact-create-form input,
-  body:not(.dark-mode) #app-shell .contact-create-form select,
-  body:not(.dark-mode) #app-shell .contact-detail input,
-  body:not(.dark-mode) #app-shell .contact-detail select {
-    color: var(--ink);
-    background:
-      linear-gradient(140deg, rgba(255,255,255,.25), rgba(255,255,255,.07) 62%, rgba(198,229,219,.12)),
-      rgba(186,220,213,.08);
-    border: 1px solid rgba(255,255,255,.72);
-    box-shadow: inset 0 1px rgba(255,255,255,.78), 0 5px 14px rgba(29,67,65,.045);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+  body:not(.dark-mode) #app-shell input,
+  body:not(.dark-mode) #app-shell select,
+  body:not(.dark-mode) #app-shell textarea {
+    background: linear-gradient(140deg,rgba(255,255,255,.38),rgba(255,255,255,.12)) !important;
+    border-color: rgba(255,255,255,.76) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.90),0 5px 16px rgba(30,70,75,.07) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+    backdrop-filter: blur(24px) saturate(190%) !important;
   }
-  body:not(.dark-mode) #app-shell .report-filters input:focus,
-  body:not(.dark-mode) #app-shell .reminder-time-setting input:focus,
-  body:not(.dark-mode) #app-shell .obligation-form input:focus,
-  body:not(.dark-mode) #app-shell .obligation-form select:focus,
-  body:not(.dark-mode) #app-shell .contact-create-form input:focus,
-  body:not(.dark-mode) #app-shell .contact-create-form select:focus,
-  body:not(.dark-mode) #app-shell .contact-detail input:focus,
-  body:not(.dark-mode) #app-shell .contact-detail select:focus {
-    border-color: rgba(22,133,104,.48);
-    box-shadow: 0 0 0 3px rgba(22,133,104,.10), inset 0 1px rgba(255,255,255,.82);
+  body:not(.dark-mode) #app-shell .page-heading h1,
+  body:not(.dark-mode) #app-shell .panel h2,
+  body:not(.dark-mode) #app-shell .panel h3,
+  body:not(.dark-mode) #app-shell .metric-card:not(.metric-primary) > strong {
+    color: #183b43;
+    text-shadow: 0 1px rgba(255,255,255,.38);
   }
-  body:not(.dark-mode) #app-shell .notification-card.unread {
-    background:
-      linear-gradient(135deg, rgba(42,164,129,.20), rgba(255,255,255,.055) 58%, rgba(105,173,211,.12)),
-      rgba(173,218,207,.10);
-    border-color: rgba(255,255,255,.76);
+  body:not(.dark-mode) #app-shell .eyebrow,
+  body:not(.dark-mode) #app-shell .panel-kicker,
+  body:not(.dark-mode) #app-shell .metric-header,
+  body:not(.dark-mode) #app-shell .muted,
+  body:not(.dark-mode) #app-shell .panel-footnote {
+    color: #49666b;
+  }
+  body:not(.dark-mode) #app-shell .sidebar .nav-item,
+  body:not(.dark-mode) #app-shell .sidebar .utility-button,
+  body:not(.dark-mode) #app-shell .sidebar .book-label,
+  body:not(.dark-mode) #app-shell .sidebar .currency-control > span {
+    color: #234b4b;
+    opacity: 1;
   }
 
 }
