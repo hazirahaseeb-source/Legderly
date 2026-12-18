@@ -878,7 +878,7 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
       const titles = {home:"Financial overview",records:"Ledger",accounts:"Accounts",reports:destination === "audit" ? "Audit trail" : "Reports",more:"Reminders"};
       const crumb = document.querySelector(".crumbs strong");
       if (crumb) crumb.textContent = titles[view];
-      document.querySelector(".content")?.scrollTo({top:destination === "audit" ? byId("audit").offsetTop - document.querySelector(".content").offsetTop : 0,behavior:"auto"});
+      if (destination === "audit") byId("audit").scrollIntoView({behavior:"auto",block:"start"}); else document.querySelector(".content")?.scrollTo({top:0,behavior:"auto"});
       setSidebarOpen(false);
       if (destination === "audit") loadAuditTrail();
       if (destination === "reports") renderReport();
