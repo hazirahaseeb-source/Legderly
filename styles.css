@@ -1818,3 +1818,11 @@ footer{padding:12px 0}
   }
 
 }
+
+
+/* Mobile and touch-first installed web apps: keep each workspace section isolated. */
+@media screen and (max-width: 760px), screen and (pointer: coarse) and (hover: none) {
+  #app-shell .content > .mobile-view { display: none !important; }
+  #app-shell .content > .mobile-view.is-active:not([hidden]) { display: block !important; }
+  #app-shell .content > .mobile-view[hidden] { display: none !important; }
+}
