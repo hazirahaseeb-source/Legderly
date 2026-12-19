@@ -255,20 +255,21 @@ function drawChart() {
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
   const days = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
-  const list = transactions.filter((entry) => monthKey(entry.date) === currentMonthKey());
   const bucketCount = 8;
-  const sales = [];
-  const expenses = [];
-  for (let index = 0; index < bucketCount; index += 1) {
-    const start = Math.floor(index * days / bucketCount) + 1;
-    const end = Math.floor((index + 1) * days / bucketCount);
-    const range = list.filter((entry) => {
-      const day = Number(String(entry.date).slice(8));
-      return day >= start && day <= end;
-    });
-    sales.push(totals(range).sales);
-    expenses.push(totals(range).expenses);
-  }
+  const sales = Array(bucketCount).fill(0);
+  const expenses = Array(bucketCount).fill(0);
+  const monthKeyForChart = currentMonthKey();
+  // Aggregate once rather than filtering the full transaction list eight times.
+  // This keeps chart redraws quick as a business builds its history.
+  transactions.forEach((entry) => {
+    if (monthKey(entry.date) !== monthKeyForChart) return;
+    const day = Number(String(entry.date).slice(8, 10));
+    if (!Number.isFinite(day) || day < 1 || day > days) return;
+    const bucket = Math.min(bucketCount - 1, Math.floor((day - 1) * bucketCount / days));
+    const amount = Number(entry.amount) || 0;
+    if (entry.type === "sale") sales[bucket] += amount;
+    else if (entry.type === "expense") expenses[bucket] += amount;
+  });
 
   const ceiling = Math.max(...sales, ...expenses, 1) * 1.18;
   const computed = getComputedStyle(document.body);
