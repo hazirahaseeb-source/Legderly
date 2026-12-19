@@ -823,6 +823,10 @@ byId("sidebar-backdrop").addEventListener("click", () => setSidebarOpen(false));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && byId("sidebar").classList.contains("open")) setSidebarOpen(false);
 });
+function isMobileNavigation() {
+  return window.matchMedia("(max-width: 760px), (pointer: coarse) and (hover: none)").matches;
+}
+
 function activateMobileView(view) {
   const validViews = ["home", "records", "reports", "audit", "more", "accounts"];
   if (!validViews.includes(view)) return;
@@ -854,7 +858,7 @@ document.querySelectorAll("[data-mobile-nav]").forEach((button) => {
 document.querySelectorAll("[data-scroll]").forEach((button) => {
   button.addEventListener("click", () => {
     const destination = button.dataset.scroll;
-    if (window.matchMedia("(max-width: 760px)").matches) {
+    if (isMobileNavigation()) {
       const view = destination === "overview" ? "home" : destination === "ledger" ? "records" : destination === "accounts" ? "accounts" : destination === "reports" ? "reports" : destination === "audit" ? "audit" : "more";
       activateMobileView(view);
       if (destination === "audit" && currentUser) loadAuditTrail();
@@ -889,8 +893,13 @@ document.querySelectorAll("[data-scroll]").forEach((button) => {
   });
 });
 window.addEventListener("resize", () => {
-  if (!window.matchMedia("(max-width: 760px)").matches) {
+  if (!isMobileNavigation()) {
     document.querySelectorAll("[data-mobile-view]").forEach((section) => { section.hidden = false; });
+  } else {
+    const active = document.querySelector("[data-mobile-view].is-active");
+    document.querySelectorAll("[data-mobile-view]").forEach((section) => {
+      section.hidden = section !== active;
+    });
   }
   if (!appShell.hidden) drawChart();
 });
