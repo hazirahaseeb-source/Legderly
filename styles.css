@@ -1826,3 +1826,50 @@ footer{padding:12px 0}
   #app-shell .content > .mobile-view.is-active:not([hidden]) { display: block !important; }
   #app-shell .content > .mobile-view[hidden] { display: none !important; }
 }
+
+
+/* Desktop polish pass: restrained depth, clearer interaction and calmer motion.
+   Mobile layout and its section navigation are intentionally untouched. */
+@media screen and (min-width: 761px) {
+  #app-shell .content { scroll-behavior: smooth; }
+  #app-shell .page-heading { margin-bottom: 26px; }
+  #app-shell .panel,
+  #app-shell .metric-card,
+  #app-shell .period-bar,
+  #app-shell .insight-strip {
+    transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
+  }
+  #app-shell .panel:hover,
+  #app-shell .metric-card:hover {
+    border-color: rgba(255,255,255,.94);
+    box-shadow: 0 24px 58px rgba(31,71,77,.17), inset 0 1.5px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(255,255,255,.30);
+  }
+  #app-shell button:not(:disabled) {
+    transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease;
+  }
+  #app-shell button:not(:disabled):active { transform: translateY(1px) scale(.985); }
+  #app-shell button:focus-visible,
+  #app-shell a:focus-visible,
+  #app-shell input:focus-visible,
+  #app-shell select:focus-visible,
+  #app-shell textarea:focus-visible {
+    outline: 3px solid rgba(28,150,119,.38);
+    outline-offset: 3px;
+  }
+  #app-shell .nav-item { border-radius: 13px; }
+  #app-shell .nav-item.active {
+    box-shadow: inset 3px 0 0 #269b7c, 0 5px 16px rgba(31,111,91,.08);
+  }
+  #app-shell .notification-bell { transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+  #app-shell .notification-bell:hover { transform: translateY(-1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-shell *,
+  #app-shell *::before,
+  #app-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
