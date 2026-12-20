@@ -129,6 +129,10 @@ let syncInProgress = false;
 let queueFlushInProgress = false;
 let queueFlushPromise = null;
 let queueFlushRequested = false;
+let syncRetryTimer = null;
+let syncRetryAttempt = 0;
+const SYNC_RETRY_BASE_MS = 5000;
+const SYNC_RETRY_MAX_MS = 5 * 60 * 1000;
 
 function openOfflineDb() {
   if (!("indexedDB" in window)) return Promise.resolve(null);
@@ -296,8 +300,16 @@ async function persistChangeForSync(operation, entryOrId) {
 }
 
 function save() {
-  localStorage.setItem(storageKey, JSON.stringify(transactions));
-  persistOfflineWorkspace();
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(transactions));
+  } catch (error) {
+    console.error("Ledgerly could not update its local snapshot:", error);
+    setSyncStatus("error", "Device storage is full. Export a backup and free storage.");
+  }
+  persistOfflineWorkspace().catch((error) => {
+    console.warn("Ledgerly workspace recovery copy could not be updated:", error);
+    setSyncStatus("error", "The device recovery copy could not be updated.");
+  });
 }
 
 function totals(list) {
@@ -383,6 +395,22 @@ async function handleRecovery(session) {
   window.history.replaceState({}, document.title, window.location.pathname);
 }
 
+function scheduleSyncRetry() {
+  if (syncRetryTimer || !currentUser || !navigator.onLine) return;
+  const delay = Math.min(SYNC_RETRY_BASE_MS * (2 ** syncRetryAttempt), SYNC_RETRY_MAX_MS);
+  syncRetryAttempt = Math.min(syncRetryAttempt + 1, 10);
+  syncRetryTimer = window.setTimeout(() => {
+    syncRetryTimer = null;
+    if (currentUser && navigator.onLine) flushPendingChanges();
+  }, delay);
+}
+
+function cancelSyncRetry(resetAttempts = false) {
+  if (syncRetryTimer) window.clearTimeout(syncRetryTimer);
+  syncRetryTimer = null;
+  if (resetAttempts) syncRetryAttempt = 0;
+}
+
 function flushPendingChanges() {
   if (!supabaseClient || !currentUser || !navigator.onLine) return Promise.resolve();
   if (queueFlushPromise) {
@@ -407,13 +435,21 @@ function flushPendingChanges() {
         if (result.error) {
           console.warn("Ledgerly sync is waiting:", result.error.message);
           setSyncStatus("error", "Sync paused: " + result.error.message);
+          const status = Number(result.error.status) || 0;
+          const retryable = !status || status === 408 || status === 429 || status >= 500;
+          if (retryable) scheduleSyncRetry();
           return;
         }
         await removePendingChange(change);
+        cancelSyncRetry(true);
       }
       const remaining = await getPendingChanges(userId);
-      if (!remaining.length) setSyncStatus("synced");
-      else setSyncStatus("pending", remaining.length + " change(s) waiting to sync");
+      if (!remaining.length) {
+        cancelSyncRetry(true);
+        setSyncStatus("synced");
+      } else {
+        setSyncStatus("pending", remaining.length + " change(s) waiting to sync");
+      }
     } while (queueFlushRequested && navigator.onLine && currentUser);
   })().finally(() => {
     queueFlushInProgress = false;
@@ -1018,27 +1054,57 @@ byId("import-file").addEventListener("change", (event) => {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => {
-    const rows = parseCsv(String(reader.result)).slice(1);
-    const imported = rows.filter((row) => row.length >= 5).map((row, index) => ({
-      id: Date.now() + index,
-      user_id: currentUser ? currentUser.id : undefined,
-      description: row[0],
-      date: row[1],
-      type: row[2] === "sale" ? "sale" : "expense",
-      category: row[3],
-      amount: Number(row[4])
-    })).filter((entry) => entry.description && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && Number.isFinite(entry.amount) && entry.amount >= 0);
-    if (!imported.length) {
-      alert("No valid entries were found in this backup.");
-      return;
+  reader.onload = async () => {
+    try {
+      const rows = parseCsv(String(reader.result)).slice(1);
+      const imported = rows.filter((row) => row.length >= 5).map((row, index) => ({
+        id: Date.now() + index,
+        user_id: currentUser ? currentUser.id : undefined,
+        description: String(row[0] || "").trim(),
+        date: row[1],
+        type: row[2] === "sale" ? "sale" : "expense",
+        category: String(row[3] || "").trim(),
+        amount: Number(row[4])
+      })).filter((entry) => entry.description && /^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) && Number.isFinite(entry.amount) && entry.amount >= 0);
+      if (!imported.length) {
+        alert("No valid entries were found in this backup.");
+        return;
+      }
+      const signature = (entry) => [entry.description, entry.date, entry.type, entry.category, Number(entry.amount)].join("\\u001f");
+      const existing = new Set(transactions.map(signature));
+      const additions = imported.filter((entry) => {
+        const key = signature(entry);
+        if (existing.has(key)) return false;
+        existing.add(key);
+        return true;
+      });
+      if (!additions.length) {
+        alert("All entries in this backup are already in this workspace.");
+        return;
+      }
+      if (!confirm("Import " + additions.length + " new entries? Existing records will be kept. Imported entries will sync to your account when connected.")) return;
+      const previous = transactions;
+      transactions = [...transactions, ...additions];
+      try {
+        for (const entry of additions) {
+          if (currentUser && supabaseClient) await persistChangeForSync("upsert", entry);
+        }
+        save();
+        render();
+        if (navigator.onLine) await flushPendingChanges();
+        alert("Imported " + additions.length + " entries. Check the sync indicator for cloud status.");
+      } catch (error) {
+        transactions = previous;
+        save();
+        render();
+        alert(error.message || "The import could not be saved. Your previous records were restored.");
+      }
+    } catch (error) {
+      console.error("Ledgerly could not read this backup:", error);
+      alert("This backup could not be read. Please check the CSV file and try again.");
+    } finally {
+      event.target.value = "";
     }
-    if (confirm("Restore " + imported.length + " entries? Existing local entries will be replaced.")) {
-      transactions = imported;
-      save();
-      render();
-    }
-    event.target.value = "";
   };
   reader.readAsText(file);
 });
