@@ -1,29 +1,93 @@
-const CACHE_NAME = "ledgerly-shell-v5";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/ledgerly-icon.svg"];
+const CACHE_NAME = "ledgerly-shell-v6";
+const APP_SHELL = [
+  "/",
+  "/manifest.webmanifest",
+  "/styles.css",
+  "/app.js",
+  "/supabase-config.js",
+  "/icons/ledgerly-icon.svg"
+];
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+  );
   self.skipWaiting();
 });
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))));
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key.startsWith("ledgerly-shell-") && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
+    )
+  );
   self.clients.claim();
 });
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
+
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then((response) => {
-      if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put("/", response.clone()));
-      return response;
-    }).catch(() => caches.match("/")));
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cachedPage = await caches.match("/");
+          return cachedPage || new Response(
+            "Ledgerly is offline and this device has not cached the app yet. Connect to the internet once, then reopen Ledgerly.",
+            { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+          );
+        })
+    );
+    return;
   }
+
+  const isAppAsset = APP_SHELL.some((path) => url.pathname === path);
+  if (!isAppAsset) return;
+
+  event.respondWith(
+    caches.match(request, { ignoreSearch: true }).then(async (cached) => {
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      } catch (error) {
+        return new Response("This Ledgerly resource is not available offline.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    })
+  );
 });
 
 self.addEventListener("push", (event) => {
   let payload = {};
-  try { payload = event.data ? event.data.json() : {}; }
-  catch { payload = { title: "Ledgerly", body: event.data ? event.data.text() : "You have a new reminder." }; }
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = {
+      title: "Ledgerly",
+      body: event.data ? event.data.text() : "You have a new reminder."
+    };
+  }
   const title = payload.title || "Ledgerly";
   const options = {
     body: payload.body || "You have a new business reminder.",
@@ -31,7 +95,10 @@ self.addEventListener("push", (event) => {
     badge: "/icons/ledgerly-icon.svg",
     tag: payload.tag || payload.notificationId || "ledgerly-reminder",
     renotify: false,
-    data: { url: payload.url || "/", notificationId: payload.notificationId || null }
+    data: {
+      url: payload.url || "/",
+      notificationId: payload.notificationId || null
+    }
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
@@ -44,7 +111,10 @@ self.addEventListener("notificationclick", (event) => {
     for (const client of windows) {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {
         await client.focus();
-        client.postMessage({ type: "LEDGERLY_NOTIFICATION_OPEN", notificationId: event.notification.data?.notificationId || null });
+        client.postMessage({
+          type: "LEDGERLY_NOTIFICATION_OPEN",
+          notificationId: event.notification.data?.notificationId || null
+        });
         return;
       }
     }
