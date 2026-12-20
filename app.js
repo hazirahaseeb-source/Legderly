@@ -350,7 +350,7 @@ async function handleRecovery(session) {
 }
 
 async function flushPendingChanges() {
-  if (!supabaseClient || !currentUser || !navigator.onLine || syncInProgress) return;
+  if (!supabaseClient || !currentUser || !navigator.onLine) return;
   const userId = currentUser.id;
   const pending = await getPendingChanges(userId);
   for (const change of pending.sort((a, b) => String(a.queuedAt).localeCompare(String(b.queuedAt)))) {
