@@ -1873,3 +1873,8 @@ footer{padding:12px 0}
     transition-duration: .01ms !important;
   }
 }
+
+/* Ledgerly offline sync status */
+.sync-dot.is-offline{background:#d58a35;box-shadow:0 0 0 3px rgba(213,138,53,.16)}
+.sync-dot.is-pending{background:#477fe5;box-shadow:0 0 0 3px rgba(71,127,229,.16)}
+.sync-dot.is-error{background:#cf5e55;box-shadow:0 0 0 3px rgba(207,94,85,.16)}
