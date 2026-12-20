@@ -371,6 +371,9 @@ async function flushPendingChanges() {
       }
       await removePendingChange(change);
     }
+    const remaining = await getPendingChanges(userId);
+    if (!remaining.length) setSyncStatus("synced");
+    else setSyncStatus("pending", remaining.length + " change(s) waiting to sync");
   } finally {
     queueFlushInProgress = false;
   }
