@@ -1878,3 +1878,175 @@ footer{padding:12px 0}
 .sync-dot.is-offline{background:#d58a35;box-shadow:0 0 0 3px rgba(213,138,53,.16)}
 .sync-dot.is-pending{background:#477fe5;box-shadow:0 0 0 3px rgba(71,127,229,.16)}
 .sync-dot.is-error{background:#cf5e55;box-shadow:0 0 0 3px rgba(207,94,85,.16)}
+
+
+/* UX polish pass: desktop clarity, keyboard focus and account workspace rhythm.
+   Kept above desktop breakpoint so the approved mobile/tablet layouts stay intact. */
+:where(button,a,input,select,textarea,[tabindex]):focus-visible {
+  outline: 3px solid rgba(22,133,104,.34);
+  outline-offset: 3px;
+}
+@media (min-width: 901px) {
+  #app-shell .page-heading {
+    align-items: center;
+    margin-bottom: 27px;
+  }
+  #app-shell .page-heading .muted {
+    max-width: 52ch;
+    font-size: 12px;
+  }
+  #app-shell .heading-actions {
+    flex: 0 0 auto;
+    align-items: center;
+  }
+  #app-shell .period-bar {
+    margin-top: 26px;
+    margin-bottom: 17px;
+    border-radius: 16px;
+  }
+  #app-shell .metric-card {
+    min-height: 158px;
+    border-radius: 16px;
+  }
+  #app-shell .metric-card > strong {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  #app-shell .panel {
+    border-radius: 17px;
+  }
+  #app-shell .panel-heading {
+    margin-bottom: 4px;
+  }
+  #app-shell .daily-figures > div {
+    align-items: baseline;
+    padding-block: 12px;
+  }
+  #app-shell .daily-figures dt {
+    line-height: 1.45;
+  }
+  #app-shell .daily-figures dd,
+  #app-shell .accounting-list dd,
+  #app-shell .transactions-panel td.amount-cell {
+    font-variant-numeric: tabular-nums;
+  }
+  #app-shell .transactions-panel .table-wrap {
+    border-radius: 14px;
+  }
+  #app-shell .transactions-panel tbody tr {
+    transition: background .16s ease, box-shadow .16s ease;
+  }
+  #app-shell .transactions-panel tbody tr:focus-within {
+    background: rgba(22,133,104,.075);
+    box-shadow: inset 3px 0 var(--green);
+  }
+  #app-shell .transactions-panel .edit-button,
+  #app-shell .transactions-panel .delete-button {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  #app-shell .contacts-toolbar {
+    align-items: center;
+    margin-block: 20px;
+  }
+  #app-shell .contacts-toolbar input,
+  #app-shell .contacts-toolbar select {
+    min-height: 46px;
+    border-radius: 12px;
+  }
+  #app-shell .contacts-layout {
+    grid-template-columns: minmax(245px,.78fr) minmax(0,1.62fr);
+    gap: 18px;
+    align-items: start;
+  }
+  #app-shell .contacts-list-column,
+  #app-shell .contact-detail {
+    border-radius: 16px;
+  }
+  #app-shell .contacts-list-column {
+    padding: 12px;
+  }
+  #app-shell .contacts-list {
+    max-height: min(58vh, 620px);
+    padding: 2px;
+  }
+  #app-shell .contact-list-item {
+    min-height: 66px;
+    padding: 13px 14px;
+    border-radius: 12px;
+    transition: transform .16s ease, border-color .16s ease, background .16s ease;
+  }
+  #app-shell .contact-list-item:hover {
+    transform: translateY(-1px);
+    border-color: rgba(22,133,104,.34);
+  }
+  #app-shell .contact-list-item.selected {
+    box-shadow: inset 3px 0 var(--green), 0 6px 16px rgba(22,133,104,.08);
+  }
+  #app-shell .contact-detail {
+    padding: 22px;
+  }
+  #app-shell .contact-balance {
+    padding: 19px;
+    border: 1px solid rgba(22,133,104,.13);
+    border-radius: 14px;
+  }
+  #app-shell .contact-balance strong {
+    font-size: clamp(24px,2vw,30px);
+    font-variant-numeric: tabular-nums;
+  }
+  #app-shell .account-actions button {
+    min-height: 48px;
+  }
+  #app-shell .account-activity-row summary {
+    min-height: 54px;
+    border-radius: 9px;
+    padding-inline: 9px;
+    transition: background .15s ease;
+  }
+  #app-shell .account-activity-row summary:hover {
+    background: rgba(22,133,104,.055);
+  }
+  #app-shell .account-action-panel,
+  #app-shell .account-inline-form {
+    border-radius: 13px;
+  }
+  #app-shell .account-inline-form input,
+  #app-shell .account-inline-form select {
+    min-height: 46px;
+    border-radius: 10px;
+  }
+  #app-shell .report-filters input,
+  #app-shell .reminder-time-setting input {
+    min-height: 44px;
+    border-radius: 10px;
+  }
+  #app-shell .audit-row {
+    padding-block: 16px;
+  }
+  #app-shell .audit-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  #app-shell .sync-dot {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    box-shadow: 0 0 0 4px rgba(42,176,135,.13);
+  }
+  #app-shell .topbar-user {
+    gap: 10px;
+  }
+}
+.dark-mode :where(button,a,input,select,textarea,[tabindex]):focus-visible {
+  outline-color: rgba(93,220,174,.58);
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-shell .contact-list-item,
+  #app-shell .account-activity-row summary,
+  #app-shell .transactions-panel tbody tr {
+    transition: none !important;
+  }
+}
