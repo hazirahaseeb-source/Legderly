@@ -1,4 +1,4 @@
-const CACHE_NAME = "ledgerly-shell-v6";
+const CACHE_NAME = "ledgerly-shell-v7";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -9,23 +9,23 @@ const APP_SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
-  );
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_SHELL);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key.startsWith("ledgerly-shell-") && key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter((key) => key.startsWith("ledgerly-shell-") && key !== CACHE_NAME)
+        .map((key) => caches.delete(key))
+    );
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
@@ -37,10 +37,10 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
-        .then((response) => {
+        .then(async (response) => {
           if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put("/", response.clone());
           }
           return response;
         })
@@ -58,23 +58,24 @@ self.addEventListener("fetch", (event) => {
   const isAppAsset = APP_SHELL.some((path) => url.pathname === path);
   if (!isAppAsset) return;
 
+  // Network-first keeps deployments fresh; the last good response remains
+  // available when the device is offline or the origin cannot be reached.
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then(async (cached) => {
-      if (cached) return cached;
-      try {
-        const response = await fetch(request);
+    fetch(request)
+      .then(async (response) => {
         if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
         }
         return response;
-      } catch (error) {
-        return new Response("This Ledgerly resource is not available offline.", {
+      })
+      .catch(async () => {
+        const cached = await caches.match(request, { ignoreSearch: true });
+        return cached || new Response("This Ledgerly resource is not available offline.", {
           status: 503,
           headers: { "Content-Type": "text/plain; charset=utf-8" }
         });
-      }
-    })
+      })
   );
 });
 
