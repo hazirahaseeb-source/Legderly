@@ -223,7 +223,7 @@ async function storePendingChange(change) {
   const db = await openOfflineDb();
   if (db) {
     const stored = await idbRequest("pending", "readwrite", (store) => store.put(change));
-    if (stored !== null || db.objectStoreNames.contains("pending")) {
+    if (stored !== null) {
       setSyncStatus("pending");
       return;
     }
@@ -413,7 +413,7 @@ async function upsertSupabase(entry) {
   const result = await supabaseClient.from("transactions").upsert(entry);
   if (result.error) {
     console.error("Could not save transaction to Supabase:", result.error.message);
-    if (!result.status || result.status >= 500) {
+    if (!Number.isFinite(Number(result.status)) || Number(result.status) >= 500) {
       await persistChangeForSync("upsert", entry);
       return true;
     }
