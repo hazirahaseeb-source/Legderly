@@ -1094,6 +1094,9 @@ byId("import-file").addEventListener("change", (event) => {
         if (navigator.onLine) await flushPendingChanges();
         alert("Imported " + additions.length + " entries. Check the sync indicator for cloud status.");
       } catch (error) {
+        for (const entry of additions) {
+          if (currentUser) await removePendingChange({ key: pendingKey(currentUser.id, entry.id), userId: currentUser.id });
+        }
         transactions = previous;
         save();
         render();
