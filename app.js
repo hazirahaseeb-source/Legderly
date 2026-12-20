@@ -126,6 +126,7 @@ const OFFLINE_DB_NAME = "ledgerly-offline";
 const OFFLINE_DB_VERSION = 1;
 let offlineDbPromise = null;
 let syncInProgress = false;
+let syncRequested = false;
 let queueFlushInProgress = false;
 let queueFlushPromise = null;
 let queueFlushRequested = false;
@@ -251,15 +252,10 @@ async function getPendingChanges(userId) {
 }
 
 async function storePendingChange(change) {
-  const db = await openOfflineDb();
-  if (db) {
-    const stored = await idbRequest("pending", "readwrite", (store) => store.put(change));
-    if (stored !== null) {
-      setSyncStatus("pending");
-      return true;
-    }
-  }
+  // Keep two local copies. IndexedDB is the primary queue; localStorage is a
+  // second recovery copy so a browser storage failure cannot silently strand it.
   const key = "ledgerly-pending-" + change.userId;
+  let localCopySaved = false;
   try {
     let items = JSON.parse(localStorage.getItem(key) || "[]");
     if (!Array.isArray(items)) items = [];
@@ -267,13 +263,23 @@ async function storePendingChange(change) {
     if (index >= 0) items[index] = change;
     else items.push(change);
     localStorage.setItem(key, JSON.stringify(items));
-    setSyncStatus("pending");
-    return true;
+    localCopySaved = true;
   } catch (error) {
-    console.error("Ledgerly could not persist a pending transaction:", error);
+    console.warn("Ledgerly localStorage queue copy failed:", error);
+  }
+
+  const db = await openOfflineDb();
+  let indexedCopySaved = false;
+  if (db) {
+    const stored = await idbRequest("pending", "readwrite", (store) => store.put(change));
+    indexedCopySaved = stored !== null;
+  }
+  if (!localCopySaved && !indexedCopySaved) {
     setSyncStatus("error", "This change could not be saved on this device. Free up storage and try again.");
     throw new Error("Ledgerly could not save this change locally. Your transaction has not been confirmed as saved.");
   }
+  setSyncStatus("pending", "Saved on this device. Waiting for cloud sync.");
+  return true;
 }
 
 async function removePendingChange(change) {
@@ -283,7 +289,9 @@ async function removePendingChange(change) {
   try {
     const items = JSON.parse(localStorage.getItem(key) || "[]");
     localStorage.setItem(key, JSON.stringify(items.filter((item) => item.key !== change.key)));
-  } catch {}
+  } catch (error) {
+    console.warn("Ledgerly could not clear the local queue mirror:", error);
+  }
 }
 
 async function persistChangeForSync(operation, entryOrId) {
@@ -462,8 +470,13 @@ function flushPendingChanges() {
   return queueFlushPromise;
 }
 async function syncFromSupabase() {
-  if (!supabaseClient || !currentUser || !navigator.onLine || syncInProgress) {
-    if (!navigator.onLine) setSyncStatus("offline");
+  if (!supabaseClient || !currentUser) return;
+  if (!navigator.onLine) {
+    setSyncStatus("offline");
+    return;
+  }
+  if (syncInProgress) {
+    syncRequested = true;
     return;
   }
   syncInProgress = true;
@@ -495,6 +508,10 @@ async function syncFromSupabase() {
     setSyncStatus("error", "Sync will retry when connected");
   } finally {
     syncInProgress = false;
+    if (syncRequested && navigator.onLine && currentUser) {
+      syncRequested = false;
+      window.setTimeout(() => syncFromSupabase(), 0);
+    }
   }
 }
 
@@ -1427,8 +1444,17 @@ function initialiseAuth() {
 
 initialiseAuth();
 
-window.addEventListener("online", () => {
-  if (currentUser) syncFromSupabase();
+function resumeLedgerlySync() {
+  if (!currentUser || !navigator.onLine || appShell.hidden) return;
+  // A tab may be closed while offline and reopened after connectivity returns.
+  // Retry on every foreground/resume path, not only the one-time online event.
+  syncFromSupabase();
+}
+window.addEventListener("online", resumeLedgerlySync);
+window.addEventListener("pageshow", resumeLedgerlySync);
+window.addEventListener("focus", resumeLedgerlySync);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") resumeLedgerlySync();
 });
 window.addEventListener("offline", () => {
   if (currentUser) setSyncStatus("offline");
