@@ -882,10 +882,19 @@ function openClosingModal() {
 
 async function removeEntry(id) {
   if (!confirm("Delete this entry? This cannot be undone.")) return;
+  const previousTransactions = transactions.map((entry) => ({ ...entry }));
   transactions = transactions.filter((entry) => String(entry.id) !== String(id));
-  save();
-  await deleteSupabase(id);
-  render();
+  try {
+    save();
+    await deleteSupabase(id);
+    render();
+  } catch (error) {
+    transactions = previousTransactions;
+    try { save(); } catch (restoreError) { console.error("Could not restore the deleted local entry:", restoreError); }
+    console.error("Ledgerly could not safely queue this deletion:", error);
+    alert(error.message || "The entry could not be deleted safely. Please try again.");
+    render();
+  }
 }
 
 function parseCsv(text) {
@@ -940,15 +949,26 @@ byId("transaction-form").addEventListener("submit", async (event) => {
     category: data.get("category")
   };
   if (!entry.description || !Number.isFinite(entry.amount) || entry.amount <= 0 || !entry.date) return;
+
+  const previousTransactions = transactions.map((item) => ({ ...item }));
   const index = transactions.findIndex((item) => String(item.id) === String(editingId));
   if (index >= 0) transactions[index] = entry;
   else transactions.push(entry);
-  save();
-  await upsertSupabase(entry);
-  event.target.reset();
-  editingId = null;
-  byId("modal-backdrop").hidden = true;
-  render();
+
+  try {
+    save();
+    await upsertSupabase(entry);
+    event.target.reset();
+    editingId = null;
+    byId("modal-backdrop").hidden = true;
+    render();
+  } catch (error) {
+    transactions = previousTransactions;
+    try { save(); } catch (restoreError) { console.error("Could not restore the previous local ledger:", restoreError); }
+    console.error("Ledgerly could not safely save this transaction:", error);
+    alert(error.message || "This transaction could not be saved safely. Please try again.");
+    render();
+  }
 });
 
 // Sales entry now uses the shared transaction form above.
