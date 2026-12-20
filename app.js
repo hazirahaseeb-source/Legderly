@@ -213,15 +213,26 @@ async function persistOfflineWorkspace() {
 
 async function restoreOfflineWorkspace(userId) {
   const snapshot = await idbRequest("workspaces", "readonly", (store) => store.get(userId));
-  if (!snapshot || !Array.isArray(snapshot.transactions)) return;
-  if (!currentUser || currentUser.id !== userId) return;
-  // IndexedDB is a recovery copy. Do not replace a newer localStorage snapshot.
-  const local = transactions;
-  if (!local.length && snapshot.transactions.length) {
-    transactions = snapshot.transactions;
-    save();
-    render();
+  if (!snapshot || !Array.isArray(snapshot.transactions)) return false;
+  if (!currentUser || currentUser.id !== userId) return false;
+
+  // Reconcile by transaction ID. Keep the current local version when an ID
+  // already exists, and recover only records missing from localStorage.
+  const knownIds = new Set(transactions.map((entry) => String(entry.id)));
+  const recovered = snapshot.transactions.filter((entry) =>
+    entry && entry.id != null && !knownIds.has(String(entry.id))
+  );
+  if (!recovered.length) return false;
+
+  transactions = [...transactions, ...recovered];
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(transactions));
+  } catch (error) {
+    console.warn("Ledgerly could not persist recovered transactions:", error);
+    setSyncStatus("error", "Recovered records are visible but device storage needs attention.");
   }
+  render();
+  return true;
 }
 
 function pendingKey(userId, id) {
@@ -409,7 +420,7 @@ function scheduleSyncRetry() {
   syncRetryAttempt = Math.min(syncRetryAttempt + 1, 10);
   syncRetryTimer = window.setTimeout(() => {
     syncRetryTimer = null;
-    if (currentUser && navigator.onLine) flushPendingChanges();
+    if (currentUser && navigator.onLine) syncFromSupabase();
   }, delay);
 }
 
@@ -487,7 +498,9 @@ async function syncFromSupabase() {
     const result = await supabaseClient.from("transactions").select("*").order("date", { ascending: false });
     if (result.error) {
       console.error("Could not load Supabase transactions:", result.error.message);
-      setSyncStatus("error", "Unable to refresh records");
+      setSyncStatus("error", "Unable to refresh records. Ledgerly will retry automatically.");
+      const status = Number(result.error.status) || 0;
+      if (!status || status === 408 || status === 429 || status >= 500) scheduleSyncRetry();
       return;
     }
     let latest = result.data || [];
@@ -505,7 +518,8 @@ async function syncFromSupabase() {
     loadContactsLedger();
   } catch (error) {
     console.warn("Ledgerly sync failed:", error);
-    setSyncStatus("error", "Sync will retry when connected");
+    setSyncStatus("error", "Sync will retry automatically when connected.");
+    scheduleSyncRetry();
   } finally {
     syncInProgress = false;
     if (syncRequested && navigator.onLine && currentUser) {
