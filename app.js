@@ -1,4 +1,4 @@
-const PRODUCTION_REDIRECT_URL = "https://sparkly-kulfi-a30b87.netlify.app/";
+const PRODUCTION_REDIRECT_URL = "https://legderly-main.vercel.app/";
 let storageKey = "ledgerly-transactions";
 let transactions = [];
 let currency = localStorage.getItem("ledgerly-currency") || "UGX";
@@ -127,6 +127,8 @@ const OFFLINE_DB_VERSION = 1;
 let offlineDbPromise = null;
 let syncInProgress = false;
 let queueFlushInProgress = false;
+let queueFlushPromise = null;
+let queueFlushRequested = false;
 
 function openOfflineDb() {
   if (!("indexedDB" in window)) return Promise.resolve(null);
@@ -152,15 +154,30 @@ function idbRequest(storeName, mode, action) {
   return openOfflineDb().then((db) => {
     if (!db) return null;
     return new Promise((resolve) => {
+      let result = null;
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
       try {
         const tx = db.transaction(storeName, mode);
         const request = action(tx.objectStore(storeName));
-        request.onsuccess = () => resolve(request.result ?? null);
-        request.onerror = () => resolve(null);
-        tx.onabort = () => resolve(null);
+        request.onsuccess = () => { result = request.result ?? null; };
+        request.onerror = () => {
+          console.warn("Ledgerly local database request failed:", request.error);
+          finish(null);
+        };
+        tx.oncomplete = () => finish(result ?? (mode === "readwrite" ? true : null));
+        tx.onerror = () => {
+          console.warn("Ledgerly local database transaction failed:", tx.error);
+          finish(null);
+        };
+        tx.onabort = () => finish(null);
       } catch (error) {
         console.warn("Ledgerly local database operation failed:", error);
-        resolve(null);
+        finish(null);
       }
     });
   });
@@ -219,7 +236,13 @@ async function getPendingChanges(userId) {
     if (Array.isArray(all)) fallbackItems = all;
   } catch {}
   const merged = new Map();
-  [...fallbackItems, ...indexedItems].forEach((item) => merged.set(item.key, item));
+  [...fallbackItems, ...indexedItems].forEach((item) => {
+    if (!item || !item.key) return;
+    const existing = merged.get(item.key);
+    const existingTime = Date.parse(existing?.queuedAt || "") || 0;
+    const incomingTime = Date.parse(item.queuedAt || "") || 0;
+    if (!existing || incomingTime >= existingTime) merged.set(item.key, item);
+  });
   return [...merged.values()];
 }
 
@@ -229,17 +252,24 @@ async function storePendingChange(change) {
     const stored = await idbRequest("pending", "readwrite", (store) => store.put(change));
     if (stored !== null) {
       setSyncStatus("pending");
-      return;
+      return true;
     }
   }
   const key = "ledgerly-pending-" + change.userId;
-  let items = [];
-  try { items = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
-  const index = items.findIndex((item) => item.key === change.key);
-  if (index >= 0) items[index] = change;
-  else items.push(change);
-  localStorage.setItem(key, JSON.stringify(items));
-  setSyncStatus("pending");
+  try {
+    let items = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(items)) items = [];
+    const index = items.findIndex((item) => item.key === change.key);
+    if (index >= 0) items[index] = change;
+    else items.push(change);
+    localStorage.setItem(key, JSON.stringify(items));
+    setSyncStatus("pending");
+    return true;
+  } catch (error) {
+    console.error("Ledgerly could not persist a pending transaction:", error);
+    setSyncStatus("error", "This change could not be saved on this device. Free up storage and try again.");
+    throw new Error("Ledgerly could not save this change locally. Your transaction has not been confirmed as saved.");
+  }
 }
 
 async function removePendingChange(change) {
@@ -353,32 +383,48 @@ async function handleRecovery(session) {
   window.history.replaceState({}, document.title, window.location.pathname);
 }
 
-async function flushPendingChanges() {
-  if (!supabaseClient || !currentUser || !navigator.onLine || queueFlushInProgress) return;
-  queueFlushInProgress = true;
-  const userId = currentUser.id;
-  try {
-    const pending = await getPendingChanges(userId);
-    for (const change of pending.sort((a, b) => String(a.queuedAt).localeCompare(String(b.queuedAt)))) {
-      if (!currentUser || currentUser.id !== userId) return;
-      const result = change.operation === "delete"
-        ? await supabaseClient.from("transactions").delete().eq("id", change.id).eq("user_id", userId)
-        : await supabaseClient.from("transactions").upsert(change.payload);
-      if (result.error) {
-        console.warn("Ledgerly sync is waiting:", result.error.message);
-        setSyncStatus("error", "Sync paused: " + result.error.message);
-        return;
-      }
-      await removePendingChange(change);
-    }
-    const remaining = await getPendingChanges(userId);
-    if (!remaining.length) setSyncStatus("synced");
-    else setSyncStatus("pending", remaining.length + " change(s) waiting to sync");
-  } finally {
-    queueFlushInProgress = false;
+function flushPendingChanges() {
+  if (!supabaseClient || !currentUser || !navigator.onLine) return Promise.resolve();
+  if (queueFlushPromise) {
+    queueFlushRequested = true;
+    return queueFlushPromise.then(() => {
+      if (queueFlushRequested && navigator.onLine && currentUser) return flushPendingChanges();
+    });
   }
-}
 
+  queueFlushInProgress = true;
+  queueFlushPromise = (async () => {
+    do {
+      queueFlushRequested = false;
+      const userId = currentUser && currentUser.id;
+      if (!userId || !navigator.onLine) break;
+      const pending = await getPendingChanges(userId);
+      for (const change of pending.sort((a, b) => String(a.queuedAt).localeCompare(String(b.queuedAt)))) {
+        if (!currentUser || currentUser.id !== userId) return;
+        const result = change.operation === "delete"
+          ? await supabaseClient.from("transactions").delete().eq("id", change.id).eq("user_id", userId)
+          : await supabaseClient.from("transactions").upsert(change.payload);
+        if (result.error) {
+          console.warn("Ledgerly sync is waiting:", result.error.message);
+          setSyncStatus("error", "Sync paused: " + result.error.message);
+          return;
+        }
+        await removePendingChange(change);
+      }
+      const remaining = await getPendingChanges(userId);
+      if (!remaining.length) setSyncStatus("synced");
+      else setSyncStatus("pending", remaining.length + " change(s) waiting to sync");
+    } while (queueFlushRequested && navigator.onLine && currentUser);
+  })().finally(() => {
+    queueFlushInProgress = false;
+    queueFlushPromise = null;
+    if (queueFlushRequested && navigator.onLine && currentUser) {
+      queueFlushRequested = false;
+      window.setTimeout(() => flushPendingChanges(), 0);
+    }
+  });
+  return queueFlushPromise;
+}
 async function syncFromSupabase() {
   if (!supabaseClient || !currentUser || !navigator.onLine || syncInProgress) {
     if (!navigator.onLine) setSyncStatus("offline");
