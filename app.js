@@ -122,8 +122,148 @@ function formatDate(date) {
   });
 }
 
+const OFFLINE_DB_NAME = "ledgerly-offline";
+const OFFLINE_DB_VERSION = 1;
+let offlineDbPromise = null;
+let syncInProgress = false;
+
+function openOfflineDb() {
+  if (!("indexedDB" in window)) return Promise.resolve(null);
+  if (offlineDbPromise) return offlineDbPromise;
+  offlineDbPromise = new Promise((resolve) => {
+    const request = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("workspaces")) db.createObjectStore("workspaces", { keyPath: "userId" });
+      if (!db.objectStoreNames.contains("pending")) db.createObjectStore("pending", { keyPath: "key" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => {
+      console.warn("Ledgerly could not open IndexedDB:", request.error);
+      resolve(null);
+    };
+    request.onblocked = () => resolve(null);
+  });
+  return offlineDbPromise;
+}
+
+function idbRequest(storeName, mode, action) {
+  return openOfflineDb().then((db) => {
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeName, mode);
+        const request = action(tx.objectStore(storeName));
+        request.onsuccess = () => resolve(request.result ?? null);
+        request.onerror = () => resolve(null);
+        tx.onabort = () => resolve(null);
+      } catch (error) {
+        console.warn("Ledgerly local database operation failed:", error);
+        resolve(null);
+      }
+    });
+  });
+}
+
+function setSyncStatus(state, detail) {
+  const dot = byId("sync-dot");
+  if (!dot) return;
+  dot.classList.toggle("is-offline", state === "offline");
+  dot.classList.toggle("is-pending", state === "pending");
+  dot.classList.toggle("is-error", state === "error");
+  const labels = {
+    synced: "Ledgerly is synced",
+    pending: detail || "Changes waiting to sync",
+    offline: "Offline. Changes will sync when connection returns.",
+    error: detail || "Sync needs attention"
+  };
+  dot.title = labels[state] || "Ledgerly sync status";
+  dot.setAttribute("aria-label", dot.title);
+}
+
+async function persistOfflineWorkspace() {
+  if (!currentUser) return;
+  await idbRequest("workspaces", "readwrite", (store) =>
+    store.put({ userId: currentUser.id, transactions, savedAt: new Date().toISOString() })
+  );
+}
+
+async function restoreOfflineWorkspace(userId) {
+  const snapshot = await idbRequest("workspaces", "readonly", (store) => store.get(userId));
+  if (!snapshot || !Array.isArray(snapshot.transactions)) return;
+  if (!currentUser || currentUser.id !== userId) return;
+  // IndexedDB is a recovery copy. Do not replace a newer localStorage snapshot.
+  const local = transactions;
+  if (!local.length && snapshot.transactions.length) {
+    transactions = snapshot.transactions;
+    save();
+    render();
+  }
+}
+
+function pendingKey(userId, id) {
+  return String(userId) + ":" + String(id);
+}
+
+async function getPendingChanges(userId) {
+  const db = await openOfflineDb();
+  if (db) {
+    const items = await idbRequest("pending", "readonly", (store) => store.getAll());
+    if (Array.isArray(items)) return items.filter((item) => item.userId === userId);
+  }
+  try {
+    const all = JSON.parse(localStorage.getItem("ledgerly-pending-" + userId) || "[]");
+    return Array.isArray(all) ? all : [];
+  } catch {
+    return [];
+  }
+}
+
+async function storePendingChange(change) {
+  const db = await openOfflineDb();
+  if (db) {
+    const stored = await idbRequest("pending", "readwrite", (store) => store.put(change));
+    if (stored !== null || db.objectStoreNames.contains("pending")) {
+      setSyncStatus("pending");
+      return;
+    }
+  }
+  const key = "ledgerly-pending-" + change.userId;
+  let items = [];
+  try { items = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
+  const index = items.findIndex((item) => item.key === change.key);
+  if (index >= 0) items[index] = change;
+  else items.push(change);
+  localStorage.setItem(key, JSON.stringify(items));
+  setSyncStatus("pending");
+}
+
+async function removePendingChange(change) {
+  const db = await openOfflineDb();
+  if (db) await idbRequest("pending", "readwrite", (store) => store.delete(change.key));
+  const key = "ledgerly-pending-" + change.userId;
+  try {
+    const items = JSON.parse(localStorage.getItem(key) || "[]");
+    localStorage.setItem(key, JSON.stringify(items.filter((item) => item.key !== change.key)));
+  } catch {}
+}
+
+async function persistChangeForSync(operation, entryOrId) {
+  if (!currentUser) return;
+  const id = operation === "upsert" ? entryOrId.id : entryOrId;
+  await storePendingChange({
+    key: pendingKey(currentUser.id, id),
+    userId: currentUser.id,
+    id,
+    operation,
+    payload: operation === "upsert" ? { ...entryOrId, user_id: currentUser.id } : null,
+    queuedAt: new Date().toISOString()
+  });
+}
+
 function save() {
   localStorage.setItem(storageKey, JSON.stringify(transactions));
+  persistOfflineWorkspace();
 }
 
 function totals(list) {
@@ -181,9 +321,11 @@ function showDashboard(user) {
   render();
   // Auth state listeners run while Supabase is processing an auth event.
   // Defer database requests until that callback has fully returned.
-  window.setTimeout(() => {
+  window.setTimeout(async () => {
     if (currentUser && currentUser.id === user.id && !appShell.hidden) {
-      syncFromSupabase();
+      await restoreOfflineWorkspace(user.id);
+      if (navigator.onLine) await syncFromSupabase();
+      else setSyncStatus("offline");
     }
   }, 0);
 }
@@ -207,37 +349,98 @@ async function handleRecovery(session) {
   window.history.replaceState({}, document.title, window.location.pathname);
 }
 
+async function flushPendingChanges() {
+  if (!supabaseClient || !currentUser || !navigator.onLine || syncInProgress) return;
+  const userId = currentUser.id;
+  const pending = await getPendingChanges(userId);
+  for (const change of pending.sort((a, b) => String(a.queuedAt).localeCompare(String(b.queuedAt)))) {
+    if (!currentUser || currentUser.id !== userId) return;
+    const result = change.operation === "delete"
+      ? await supabaseClient.from("transactions").delete().eq("id", change.id).eq("user_id", userId)
+      : await supabaseClient.from("transactions").upsert(change.payload);
+    if (result.error) {
+      console.warn("Ledgerly sync is waiting:", result.error.message);
+      setSyncStatus("error", "Sync paused: " + result.error.message);
+      return;
+    }
+    await removePendingChange(change);
+  }
+}
+
 async function syncFromSupabase() {
-  if (!supabaseClient || !currentUser) return;
-  const result = await supabaseClient.from("transactions").select("*").order("date", { ascending: false });
-  if (result.error) {
-    console.error("Could not load Supabase transactions:", result.error.message);
+  if (!supabaseClient || !currentUser || !navigator.onLine || syncInProgress) {
+    if (!navigator.onLine) setSyncStatus("offline");
     return;
   }
-  transactions = result.data || [];
-  save();
-  render();
-  initialiseReminders();
-  loadContactsLedger();
+  syncInProgress = true;
+  const userId = currentUser.id;
+  try {
+    await flushPendingChanges();
+    if (!currentUser || currentUser.id !== userId) return;
+    const result = await supabaseClient.from("transactions").select("*").order("date", { ascending: false });
+    if (result.error) {
+      console.error("Could not load Supabase transactions:", result.error.message);
+      setSyncStatus("error", "Unable to refresh records");
+      return;
+    }
+    let latest = result.data || [];
+    const pending = await getPendingChanges(userId);
+    pending.forEach((change) => {
+      latest = latest.filter((entry) => String(entry.id) !== String(change.id));
+      if (change.operation === "upsert" && change.payload) latest.push(change.payload);
+    });
+    transactions = latest;
+    save();
+    render();
+    if (!pending.length) setSyncStatus("synced");
+    else setSyncStatus("pending", pending.length + " change(s) waiting to sync");
+    initialiseReminders();
+    loadContactsLedger();
+  } catch (error) {
+    console.warn("Ledgerly sync failed:", error);
+    setSyncStatus("error", "Sync will retry when connected");
+  } finally {
+    syncInProgress = false;
+  }
 }
 
 async function upsertSupabase(entry) {
-  if (!supabaseClient || !currentUser) return true;
+  if (!supabaseClient || !currentUser) return false;
+  if (!navigator.onLine) {
+    await persistChangeForSync("upsert", entry);
+    return true;
+  }
   const result = await supabaseClient.from("transactions").upsert(entry);
   if (result.error) {
     console.error("Could not save transaction to Supabase:", result.error.message);
+    if (!result.status || result.status >= 500) {
+      await persistChangeForSync("upsert", entry);
+      return true;
+    }
+    setSyncStatus("error", "Could not sync this entry: " + result.error.message);
     return false;
   }
+  setSyncStatus("synced");
   return true;
 }
 
 async function deleteSupabase(id) {
-  if (!supabaseClient || !currentUser) return true;
-  const result = await supabaseClient.from("transactions").delete().eq("id", id);
+  if (!supabaseClient || !currentUser) return false;
+  if (!navigator.onLine) {
+    await persistChangeForSync("delete", id);
+    return true;
+  }
+  const result = await supabaseClient.from("transactions").delete().eq("id", id).eq("user_id", currentUser.id);
   if (result.error) {
     console.error("Could not delete transaction from Supabase:", result.error.message);
+    if (!result.status || result.status >= 500) {
+      await persistChangeForSync("delete", id);
+      return true;
+    }
+    setSyncStatus("error", "Could not sync deletion: " + result.error.message);
     return false;
   }
+  setSyncStatus("synced");
   return true;
 }
 
@@ -1101,6 +1304,13 @@ function initialiseAuth() {
 }
 
 initialiseAuth();
+
+window.addEventListener("online", () => {
+  if (currentUser) syncFromSupabase();
+});
+window.addEventListener("offline", () => {
+  if (currentUser) setSyncStatus("offline");
+});
 
 
 // Progressive Web App installation and lightweight shell caching.
