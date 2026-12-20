@@ -126,6 +126,7 @@ const OFFLINE_DB_NAME = "ledgerly-offline";
 const OFFLINE_DB_VERSION = 1;
 let offlineDbPromise = null;
 let syncInProgress = false;
+let queueFlushInProgress = false;
 
 function openOfflineDb() {
   if (!("indexedDB" in window)) return Promise.resolve(null);
@@ -207,16 +208,19 @@ function pendingKey(userId, id) {
 
 async function getPendingChanges(userId) {
   const db = await openOfflineDb();
+  let indexedItems = [];
   if (db) {
     const items = await idbRequest("pending", "readonly", (store) => store.getAll());
-    if (Array.isArray(items)) return items.filter((item) => item.userId === userId);
+    if (Array.isArray(items)) indexedItems = items.filter((item) => item.userId === userId);
   }
+  let fallbackItems = [];
   try {
     const all = JSON.parse(localStorage.getItem("ledgerly-pending-" + userId) || "[]");
-    return Array.isArray(all) ? all : [];
-  } catch {
-    return [];
-  }
+    if (Array.isArray(all)) fallbackItems = all;
+  } catch {}
+  const merged = new Map();
+  [...fallbackItems, ...indexedItems].forEach((item) => merged.set(item.key, item));
+  return [...merged.values()];
 }
 
 async function storePendingChange(change) {
@@ -350,20 +354,25 @@ async function handleRecovery(session) {
 }
 
 async function flushPendingChanges() {
-  if (!supabaseClient || !currentUser || !navigator.onLine) return;
+  if (!supabaseClient || !currentUser || !navigator.onLine || queueFlushInProgress) return;
+  queueFlushInProgress = true;
   const userId = currentUser.id;
-  const pending = await getPendingChanges(userId);
-  for (const change of pending.sort((a, b) => String(a.queuedAt).localeCompare(String(b.queuedAt)))) {
-    if (!currentUser || currentUser.id !== userId) return;
-    const result = change.operation === "delete"
-      ? await supabaseClient.from("transactions").delete().eq("id", change.id).eq("user_id", userId)
-      : await supabaseClient.from("transactions").upsert(change.payload);
-    if (result.error) {
-      console.warn("Ledgerly sync is waiting:", result.error.message);
-      setSyncStatus("error", "Sync paused: " + result.error.message);
-      return;
+  try {
+    const pending = await getPendingChanges(userId);
+    for (const change of pending.sort((a, b) => String(a.queuedAt).localeCompare(String(b.queuedAt)))) {
+      if (!currentUser || currentUser.id !== userId) return;
+      const result = change.operation === "delete"
+        ? await supabaseClient.from("transactions").delete().eq("id", change.id).eq("user_id", userId)
+        : await supabaseClient.from("transactions").upsert(change.payload);
+      if (result.error) {
+        console.warn("Ledgerly sync is waiting:", result.error.message);
+        setSyncStatus("error", "Sync paused: " + result.error.message);
+        return;
+      }
+      await removePendingChange(change);
     }
-    await removePendingChange(change);
+  } finally {
+    queueFlushInProgress = false;
   }
 }
 
@@ -406,41 +415,16 @@ async function syncFromSupabase() {
 
 async function upsertSupabase(entry) {
   if (!supabaseClient || !currentUser) return false;
-  if (!navigator.onLine) {
-    await persistChangeForSync("upsert", entry);
-    return true;
-  }
-  const result = await supabaseClient.from("transactions").upsert(entry);
-  if (result.error) {
-    console.error("Could not save transaction to Supabase:", result.error.message);
-    if (!Number.isFinite(Number(result.status)) || Number(result.status) >= 500) {
-      await persistChangeForSync("upsert", entry);
-      return true;
-    }
-    setSyncStatus("error", "Could not sync this entry: " + result.error.message);
-    return false;
-  }
-  setSyncStatus("synced");
+  // Queue first, even while online, so a refresh or network drop cannot lose a write.
+  await persistChangeForSync("upsert", entry);
+  if (navigator.onLine) await flushPendingChanges();
   return true;
 }
 
 async function deleteSupabase(id) {
   if (!supabaseClient || !currentUser) return false;
-  if (!navigator.onLine) {
-    await persistChangeForSync("delete", id);
-    return true;
-  }
-  const result = await supabaseClient.from("transactions").delete().eq("id", id).eq("user_id", currentUser.id);
-  if (result.error) {
-    console.error("Could not delete transaction from Supabase:", result.error.message);
-    if (!result.status || result.status >= 500) {
-      await persistChangeForSync("delete", id);
-      return true;
-    }
-    setSyncStatus("error", "Could not sync deletion: " + result.error.message);
-    return false;
-  }
-  setSyncStatus("synced");
+  await persistChangeForSync("delete", id);
+  if (navigator.onLine) await flushPendingChanges();
   return true;
 }
 
