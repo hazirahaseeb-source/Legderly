@@ -2780,3 +2780,143 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+/* Ledgerly desktop Liquid Glass environment · 2026-12-21 */
+/* The content remains opaque. Glass belongs to the surrounding desktop
+   environment and the floating navigation plane, not financial data cards. */
+@media (min-width: 901px) {
+  #app-shell {
+    background:
+      radial-gradient(ellipse at 78% 12%, rgba(107, 177, 151, .22), transparent 38%),
+      radial-gradient(ellipse at 16% 82%, rgba(122, 158, 190, .16), transparent 42%),
+      radial-gradient(ellipse at 94% 88%, rgba(204, 177, 130, .13), transparent 34%),
+      linear-gradient(135deg, #e9f0ec 0%, #e5eeea 48%, #edf1ed 100%);
+    background-attachment: fixed;
+  }
+
+  #app-shell .main-content {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    background: transparent !important;
+  }
+
+  /* Soft ambient light gives the open canvas something to refract. */
+  #app-shell .main-content::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 42rem 30rem at 76% 12%, rgba(255,255,255,.42), transparent 72%),
+      radial-gradient(ellipse 34rem 28rem at 18% 76%, rgba(255,255,255,.28), transparent 74%);
+  }
+
+  /* One coherent floating material for navigation, not stacked glass cards. */
+  #app-shell .sidebar {
+    background: rgba(248, 252, 249, .68) !important;
+    border-right: 1px solid rgba(255,255,255,.72) !important;
+    box-shadow:
+      1px 0 0 rgba(35, 75, 60, .045),
+      12px 0 36px rgba(36, 70, 56, .075),
+      inset -1px 0 0 rgba(255,255,255,.38);
+    -webkit-backdrop-filter: saturate(155%) blur(24px);
+    backdrop-filter: saturate(155%) blur(24px);
+  }
+
+  #app-shell .topbar {
+    background: rgba(247, 251, 248, .66) !important;
+    border-bottom: 1px solid rgba(255,255,255,.78) !important;
+    box-shadow:
+      0 1px 0 rgba(35, 75, 60, .035),
+      0 8px 28px rgba(36, 70, 56, .045);
+    -webkit-backdrop-filter: saturate(160%) blur(22px);
+    backdrop-filter: saturate(160%) blur(22px);
+  }
+
+  #app-shell .sidebar .book-switcher {
+    background: rgba(231, 241, 235, .66);
+    border: 1px solid rgba(255,255,255,.72);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.68);
+  }
+
+  #app-shell .sidebar .nav-item {
+    transition: background-color .18s ease, color .18s ease, transform .18s ease;
+  }
+
+  #app-shell .sidebar .nav-item:not(.active):hover {
+    background: rgba(255,255,255,.54);
+    transform: translateX(2px);
+  }
+
+  /* Keep financial content solid and crisp above the atmospheric canvas. */
+  #app-shell .content,
+  #app-shell .mobile-view,
+  #app-shell .period-bar,
+  #app-shell .metric-card,
+  #app-shell .panel,
+  #app-shell .insight-strip,
+  #app-shell .report-metrics article {
+    background-clip: padding-box;
+  }
+
+  .dark-mode #app-shell {
+    background:
+      radial-gradient(ellipse at 78% 12%, rgba(49, 111, 91, .30), transparent 40%),
+      radial-gradient(ellipse at 16% 82%, rgba(57, 91, 127, .24), transparent 44%),
+      linear-gradient(135deg, #101b19 0%, #14231f 52%, #111d1b 100%);
+  }
+
+  .dark-mode #app-shell .main-content::before {
+    background:
+      radial-gradient(ellipse 42rem 30rem at 76% 12%, rgba(120,190,160,.09), transparent 72%),
+      radial-gradient(ellipse 34rem 28rem at 18% 76%, rgba(100,145,190,.08), transparent 74%);
+  }
+
+  .dark-mode #app-shell .sidebar {
+    background: rgba(20, 34, 29, .76) !important;
+    border-right-color: rgba(211, 239, 224, .12) !important;
+    box-shadow:
+      1px 0 0 rgba(0,0,0,.12),
+      12px 0 36px rgba(0,0,0,.16),
+      inset -1px 0 0 rgba(255,255,255,.045);
+  }
+
+  .dark-mode #app-shell .topbar {
+    background: rgba(18, 31, 27, .72) !important;
+    border-bottom-color: rgba(211, 239, 224, .12) !important;
+    box-shadow: 0 8px 28px rgba(0,0,0,.12);
+  }
+
+  .dark-mode #app-shell .sidebar .book-switcher {
+    background: rgba(37, 59, 49, .62);
+    border-color: rgba(211,239,224,.10);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  }
+}
+
+/* Reduced-transparency settings get a clear, opaque fallback. */
+@media (min-width: 901px) and (prefers-reduced-transparency: reduce) {
+  #app-shell .sidebar {
+    background: #f5f8f6 !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  #app-shell .topbar {
+    background: #f5f8f6 !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dark-mode #app-shell .sidebar,
+  .dark-mode #app-shell .topbar {
+    background: #17231e !important;
+  }
+}
+
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  #app-shell .sidebar .nav-item {
+    transition: none;
+  }
+}
+
