@@ -2434,3 +2434,349 @@ footer{padding:12px 0}
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Ledgerly design system refresh · 2026-12-21
+   One restrained visual language for the bookkeeping workspace.
+   Keeps existing view structure, navigation, forms and data behavior intact. */
+:root {
+  --bg: #f3f6f4;
+  --surface: #ffffff;
+  --subtle: #f7f9f8;
+  --ink: #172b27;
+  --ink-soft: #40534d;
+  --muted: #71817a;
+  --line: #e2e9e5;
+  --line-strong: #cfdad4;
+  --navy: #173d35;
+  --blue: #176b58;
+  --blue-soft: #eaf3ef;
+  --green: #16765f;
+  --green-soft: #e8f4ef;
+  --red: #b84f49;
+  --red-soft: #faeeec;
+  --amber: #95651f;
+  --amber-soft: #f8f1e4;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+body, button, input, select, textarea {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+body { background: var(--bg); color: var(--ink); }
+button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:where(input, select, textarea, button, a) { accent-color: var(--green); }
+:where(input, select, textarea) { color-scheme: light; }
+:where(.metric-card > strong, .daily-result > strong, .daily-figures dd,
+  .accounting-list dd, .amount-sale, .amount-expense, .contact-balance strong,
+  .contact-list-item b, .history-row strong, .day-receipt strong, td.amount-cell) {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+.eyebrow, .panel-kicker, .metric-header, .month-picker span, th {
+  letter-spacing: .075em;
+}
+.auth-shell {
+  background: #f3f6f4;
+}
+.auth-card {
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(22, 48, 39, .07);
+}
+.brand-mark {
+  border-radius: 7px;
+  background: #173d35;
+}
+.sidebar {
+  background: #fbfcfb;
+  border-right-color: #e2e9e5;
+}
+.book-switcher {
+  border-radius: 8px;
+  background: #f6f8f7;
+}
+.nav-item {
+  border-radius: 7px !important;
+  color: #596b64;
+  font-weight: 650;
+}
+.nav-item.active {
+  color: #155e4d;
+  background: #eaf3ef;
+  box-shadow: inset 3px 0 #24745f !important;
+}
+.topbar {
+  background: #fbfcfb;
+  border-bottom-color: var(--line);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.content { max-width: 1480px; }
+.page-heading h1 {
+  color: #172b27;
+  font-size: clamp(28px, 2.2vw, 32px);
+  font-weight: 720;
+  letter-spacing: -.045em;
+}
+.page-heading .eyebrow { color: #61756b; }
+.primary-button {
+  background: #176b58;
+  border-radius: 7px;
+  box-shadow: none;
+  min-height: 40px;
+}
+.primary-button:hover { background: #105744; }
+.secondary-button {
+  min-height: 40px;
+  border-radius: 7px;
+  color: #344b43;
+  background: #fff;
+  border-color: #d6e0da;
+  box-shadow: none;
+}
+.secondary-button:hover {
+  color: #174e40;
+  border-color: #a9c3b7;
+  background: #f8fbf9;
+}
+.period-bar, .metric-card, .panel, .insight-strip {
+  border: 1px solid var(--line);
+  border-radius: 11px !important;
+  background: var(--surface);
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.period-bar {
+  min-height: 66px;
+  margin-top: 25px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+}
+.month-picker button {
+  border-radius: 7px;
+  background: #f5f8f6;
+  border-color: #e3eae6;
+}
+.metrics { gap: 12px; }
+.metric-card {
+  min-height: 146px;
+  padding: 17px 18px;
+}
+.metric-card.metric-primary {
+  color: #fff;
+  background: #173d35 !important;
+  border-color: #173d35;
+}
+.metric-card.metric-primary .metric-header { color: #c1d4cc; }
+.metric-card.metric-primary .metric-symbol {
+  color: #d3e6dd;
+  background: rgba(255,255,255,.10);
+}
+.metric-card:not(.metric-primary)::after { display: none !important; }
+.metric-header { color: #78877f; }
+.metric-card > strong {
+  margin-top: 25px;
+  color: #1a302a;
+  font-size: clamp(22px, 1.8vw, 27px);
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+.metric-card > p { color: #75847d; }
+.metric-primary > strong { color: #fff; }
+.insight-strip {
+  margin: 13px 0 16px;
+  padding: 12px 15px;
+  background: #f8faf8;
+}
+.insight-icon {
+  color: #286d59;
+  background: #eaf3ef;
+}
+.dashboard-grid, .lower-grid { gap: 15px; }
+.lower-grid { margin-top: 15px; }
+.panel { padding: 21px; }
+.panel h2 {
+  color: #1b302a;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+.panel-heading .muted { color: #78877f; }
+.panel-kicker { color: #75877d; }
+.daily-result {
+  border-radius: 9px;
+  background: #173d35;
+}
+.daily-result strong { font-weight: 700; }
+.daily-figures > div, .accounting-list > div {
+  border-bottom-color: #e8eeea;
+}
+.category-bar {
+  height: 6px;
+  background: #e9efeb;
+}
+.category-bar i { background: #39846c; }
+.panel-footnote { color: #7b8982; }
+.table-wrap { border-radius: 8px !important; }
+table { border-collapse: separate; border-spacing: 0; }
+th {
+  padding: 11px 12px;
+  color: #718078;
+  background: #f7f9f7;
+  border-bottom: 1px solid #e2e9e5;
+}
+td {
+  padding: 14px 12px;
+  color: #65766e;
+  border-top: 0;
+  border-bottom: 1px solid #edf1ee;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #f8faf8; }
+.type-icon { border-radius: 6px; }
+.category { border-radius: 4px; }
+.amount-sale { color: #16765f !important; }
+.amount-expense { color: #b84f49 !important; }
+.empty-state > span { border-radius: 7px; }
+.modal {
+  border-radius: 12px;
+  box-shadow: 0 22px 60px rgba(15, 35, 28, .22);
+}
+.modal-backdrop { backdrop-filter: blur(3px); }
+.modal input, .modal select, .auth-form input {
+  min-height: 43px;
+  border-radius: 7px;
+  border-color: #d6e0da;
+}
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid rgba(23, 107, 88, .28);
+  outline-offset: 2px;
+}
+button:disabled { cursor: not-allowed; opacity: .55; }
+.sync-dot {
+  box-shadow: 0 0 0 3px rgba(22, 118, 95, .12);
+}
+.sync-dot.is-offline { box-shadow: 0 0 0 3px rgba(213,138,53,.14); }
+.sync-dot.is-pending { box-shadow: 0 0 0 3px rgba(71,127,229,.14); }
+.sync-dot.is-error { box-shadow: 0 0 0 3px rgba(207,94,85,.14); }
+
+/* Accounts and reports use the same restrained surface and control language. */
+.contacts-list-column, .contact-detail, .contact-balance,
+.account-action-panel, .account-inline-form, .notification-centre,
+.notification-card, .report-metrics article {
+  box-shadow: none !important;
+}
+.contact-list-item { border-radius: 7px !important; }
+.contact-list-item.selected {
+  background: #edf5f0;
+  border-color: #c9ded3;
+  box-shadow: inset 3px 0 #24745f !important;
+}
+.contact-balance {
+  border-radius: 9px !important;
+  background: #f5f9f6;
+}
+.account-actions button { border-radius: 7px; }
+.account-activity-row { border-bottom-color: var(--line); }
+.report-metrics article {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+.audit-row { border-bottom-color: var(--line); }
+
+/* Dark appearance remains deliberately low-glare, not a color-inverted glass theme. */
+.dark-mode {
+  --bg: #101a17;
+  --surface: #17231e;
+  --subtle: #1c2b24;
+  --ink: #e8f0eb;
+  --ink-soft: #c3d1c9;
+  --muted: #9aada2;
+  --line: #2b3c33;
+  --line-strong: #40564a;
+  --navy: #1c493c;
+  --blue: #78b69e;
+  --blue-soft: #203a30;
+  --green: #69c2a0;
+  --green-soft: #203d32;
+  --red: #e58d83;
+  --red-soft: #422b29;
+  --amber: #d8ae68;
+  --amber-soft: #3a3021;
+  color-scheme: dark;
+}
+.dark-mode .auth-shell { background: #101a17; }
+.dark-mode .auth-card,
+.dark-mode .sidebar,
+.dark-mode .topbar,
+.dark-mode .period-bar,
+.dark-mode .metric-card,
+.dark-mode .panel,
+.dark-mode .insight-strip,
+.dark-mode .secondary-button,
+.dark-mode .report-metrics article {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.dark-mode .metric-card > strong,
+.dark-mode .page-heading h1,
+.dark-mode .panel h2 { color: var(--ink); }
+.dark-mode .metric-card.metric-primary,
+.dark-mode .daily-result { background: #1c493c !important; border-color: #1c493c; }
+.dark-mode .metric-card.metric-primary > strong,
+.dark-mode .daily-result > strong { color: #fff; }
+.dark-mode .metric-card:not(.metric-primary)::after { display: none !important; }
+.dark-mode .nav-item.active,
+.dark-mode .contact-list-item.selected { background: #203a30; color: #a9ddc5; }
+.dark-mode .book-switcher,
+.dark-mode .month-picker button,
+.dark-mode th,
+.dark-mode .contact-balance { background: #1c2b24; border-color: var(--line); }
+.dark-mode td { color: #b4c4bb; border-color: #293a31; }
+.dark-mode tbody tr:hover { background: #1b2a23; }
+.dark-mode .auth-form input,
+.dark-mode .modal input,
+.dark-mode .modal select,
+.dark-mode .currency-control select {
+  color: var(--ink);
+  background: #101a17;
+  border-color: var(--line-strong);
+}
+.dark-mode .modal { background: var(--surface); }
+.dark-mode .insight-strip { background: #1a2922; }
+.dark-mode .category-bar { background: #2b3c33; }
+.dark-mode .report-metrics article { background: #17231e; }
+.dark-mode .metric-primary .metric-header { color: #c1d4cc; }
+.dark-mode :where(button, a, input, select, textarea):focus-visible {
+  outline-color: rgba(105, 194, 160, .52);
+}
+
+/* Keep the approved mobile navigation and section switching behavior unchanged. */
+@media (min-width: 901px) {
+  #app-shell .content { padding: 36px 40px 48px; }
+  #app-shell .page-heading { align-items: center; margin-bottom: 22px; }
+  #app-shell .metrics { gap: 12px; }
+  #app-shell .dashboard-grid { grid-template-columns: minmax(0, 1.6fr) minmax(310px, .9fr); }
+  #app-shell .dashboard-grid.lower-grid { grid-template-columns: minmax(0, 1.35fr) minmax(310px, .85fr); }
+  #app-shell .panel { padding: 22px; }
+  #app-shell .metric-card { min-height: 146px; }
+}
+@media (max-width: 900px) {
+  #app-shell .content { padding: 24px 16px; }
+  #app-shell .metric-card { min-height: 132px; }
+  #app-shell .panel { padding: 17px; }
+}
+@media (max-width: 520px) {
+  #app-shell .page-heading h1 { font-size: 29px; }
+  #app-shell .metric-card { border-radius: 9px !important; }
+  #app-shell .panel { border-radius: 10px !important; }
+  #app-shell .heading-actions button { min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
